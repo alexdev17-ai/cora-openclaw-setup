@@ -1,182 +1,210 @@
 {
-  // ═══════════════════════════════════════════════════════════════════
-  // CORA Multi-Agent System — OpenClaw Configuration
-  // Format: JSON5 (comments + trailing commas allowed)
-  // Place at: ~/.openclaw/openclaw.json
-  // Validate: openclaw doctor
-  // ═══════════════════════════════════════════════════════════════════
-
-  // ── Environment variables ──────────────────────────────────────────
-  // All models route through OpenRouter; set your API key here.
-  env: {
-    OPENROUTER_API_KEY: "REPLACE_ME_WITH_OPENROUTER_API_KEY",
+  "meta": {
+    "lastTouchedVersion": "2026.3.7",
+    "lastTouchedAt": "2026-03-08T20:14:36.291Z"
   },
-
-  // ── System identity ────────────────────────────────────────────────
-  // Displayed in Telegram, CLI prompts, and logs.
-  identity: {
-    name: "CORA",
-    theme: "CRC research principal investigator",
-    emoji: "🦞",
+  "env": {
+    "vars": {
+      "NOTION_API_KEY": "REPLACE_ME_WITH_NOTION_API_KEY",
+      "NOTION_DATABASE_ID": "REPLACE_ME_WITH_NOTION_DATABASE_ID"
+    },
+    "OPENROUTER_API_KEY": "REPLACE_ME_WITH_OPENROUTER_API_KEY"
   },
-
-  // ── Agents ─────────────────────────────────────────────────────────
-  // Each agent is a fully isolated brain with its own workspace,
-  // session store, model, and tool restrictions.
-  agents: {
-    list: [
-
-      // CORA — coordinator, full access, default handler
-      {
-        id: "cora",
-        default: true,
-        name: "CORA",
-        workspace: "~/.openclaw/workspace-cora",
-        model: { primary: "moonshotai/kimi-k2.5" },
-        sandbox: {
-          mode: "all",
-          scope: "agent",
-        },
-        // Coordinator gets full tool access — no restrictions
+  "wizard": {
+    "lastRunAt": "2026-03-08T20:14:00.946Z",
+    "lastRunVersion": "2026.3.7",
+    "lastRunCommand": "doctor",
+    "lastRunMode": "local"
+  },
+  "logging": {
+    "level": "info"
+  },
+  "agents": {
+    "defaults": {
+      "compaction": {
+        "mode": "safeguard"
       },
-
-      // SCOUT — literature & web research agent
+      "sandbox": {
+        "mode": "off"
+      }
+    },
+    "list": [
       {
-        id: "scout",
-        name: "SCOUT",
-        workspace: "~/.openclaw/workspace-scout",
-        model: { primary: "google/gemini-2.5-flash" },
-        sandbox: {
-          mode: "all",
-          scope: "agent",
+        "id": "cora",
+        "default": true,
+        "name": "CORA",
+        "workspace": "~/.openclaw/workspace-cora",
+        "model": {
+          "primary": "openrouter/moonshotai/kimi-k2.5"
         },
-        tools: {
-          allow: ["read", "exec", "web_search", "sessions_send"],
-          deny: ["write", "edit", "apply_patch"],
-        },
+        "sandbox": {
+          "mode": "off",
+          "scope": "agent"
+        }
       },
-
-      // ANALYST — data analysis agent
       {
-        id: "analyst",
-        name: "ANALYST",
-        workspace: "~/.openclaw/workspace-analyst",
-        model: { primary: "minimax/minimax-01" },
-        sandbox: {
-          mode: "all",
-          scope: "agent",
+        "id": "scout",
+        "name": "SCOUT",
+        "workspace": "~/.openclaw/workspace-scout",
+        "model": {
+          "primary": "openrouter/google/gemini-2.5-flash"
         },
-        tools: {
-          allow: ["read", "exec", "write", "edit", "sessions_send"],
-          deny: [
-            // Block writes to system directories — analyst should only
-            // write inside its own workspace
+        "sandbox": {
+          "mode": "off",
+          "scope": "agent"
+        },
+        "tools": {
+          "allow": [
+            "read",
+            "exec",
+            "web_search",
+            "sessions_send"
+          ],
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch"
+          ]
+        }
+      },
+      {
+        "id": "analyst",
+        "name": "ANALYST",
+        "workspace": "~/.openclaw/workspace-analyst",
+        "model": {
+          "primary": "openrouter/minimax/minimax-01"
+        },
+        "sandbox": {
+          "mode": "off",
+          "scope": "agent"
+        },
+        "tools": {
+          "allow": [
+            "read",
+            "exec",
+            "write",
+            "edit",
+            "sessions_send"
+          ],
+          "deny": [
             "write:/etc/**",
             "write:/usr/**",
             "write:/bin/**",
             "write:/sbin/**",
-            "write:~/.openclaw/openclaw.json",
+            "write:~/.openclaw/openclaw.json"
+          ]
+        }
+      },
+      {
+        "id": "devil",
+        "name": "DEVIL",
+        "workspace": "~/.openclaw/workspace-devil",
+        "model": {
+          "primary": "openrouter/moonshotai/kimi-k2.5"
+        },
+        "sandbox": {
+          "mode": "off",
+          "scope": "agent"
+        },
+        "tools": {
+          "allow": [
+            "read",
+            "exec",
+            "web_search",
+            "sessions_send"
           ],
-        },
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch"
+          ]
+        }
       },
-
-      // DEVIL — devil's advocate / critical review agent
       {
-        id: "devil",
-        name: "DEVIL",
-        workspace: "~/.openclaw/workspace-devil",
-        model: { primary: "moonshotai/kimi-k2.5" },
-        sandbox: {
-          mode: "all",
-          scope: "agent",
+        "id": "patent",
+        "name": "PATENT",
+        "workspace": "~/.openclaw/workspace-patent",
+        "model": {
+          "primary": "openrouter/google/gemini-2.5-flash"
         },
-        tools: {
-          allow: ["read", "exec", "web_search", "sessions_send"],
-          deny: ["write", "edit", "apply_patch"],
+        "sandbox": {
+          "mode": "off",
+          "scope": "agent"
         },
-      },
-
-      // PATENT — patent & IP research agent
-      {
-        id: "patent",
-        name: "PATENT",
-        workspace: "~/.openclaw/workspace-patent",
-        model: { primary: "google/gemini-2.5-flash" },
-        sandbox: {
-          mode: "all",
-          scope: "agent",
-        },
-        tools: {
-          allow: ["read", "exec", "web_search", "sessions_send"],
-          deny: ["write", "edit", "apply_patch"],
-        },
-      },
-
-    ],
+        "tools": {
+          "allow": [
+            "read",
+            "exec",
+            "web_search",
+            "sessions_send"
+          ],
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch"
+          ]
+        }
+      }
+    ]
   },
-
-  // ── Bindings ───────────────────────────────────────────────────────
-  // Route incoming messages to agents by channel.
-  // CORA handles everything by default; sub-agents are invoked
-  // via agent-to-agent calls, not direct channel bindings.
-  bindings: [
-    { agentId: "cora", match: { channel: "telegram" } },
-    { agentId: "cora", match: { channel: "cli" } },
+  "tools": {
+    "agentToAgent": {
+      "enabled": true,
+      "allow": [
+        "cora",
+        "scout",
+        "analyst",
+        "devil",
+        "patent"
+      ]
+    }
+  },
+  "bindings": [
+    {
+      "agentId": "cora",
+      "match": {
+        "channel": "telegram"
+      }
+    },
+    {
+      "agentId": "cora",
+      "match": {
+        "channel": "cli"
+      }
+    }
   ],
-
-  // ── Agent-to-agent communication ──────────────────────────────────
-  // Must be explicitly enabled. Uses sessions_send tool internally.
-  // All 5 agents can communicate with each other.
-  tools: {
-    agentToAgent: {
-      enabled: true,
-      allow: ["cora", "scout", "analyst", "devil", "patent"],
-    },
+  "commands": {
+    "native": "auto",
+    "nativeSkills": "auto",
+    "restart": true,
+    "ownerDisplay": "raw"
   },
-
-  // ── Channels ───────────────────────────────────────────────────────
-  channels: {
-    telegram: {
-      enabled: true,
-      botToken: "REPLACE_ME_WITH_TELEGRAM_BOT_TOKEN",
-      dmPolicy: "allowlist",
-      allowFrom: [
-        "tg:REPLACE_ME_WITH_TELEGRAM_USER_ID",
+  "session": {
+    "scope": "per-sender"
+  },
+  "cron": {
+    "enabled": true,
+    "store": "~/.openclaw/cron/cron.json",
+    "maxConcurrentRuns": 2
+  },
+  "channels": {
+    "telegram": {
+      "enabled": true,
+      "dmPolicy": "allowlist",
+      "botToken": "REPLACE_ME_WITH_TELEGRAM_BOT_TOKEN",
+      "allowFrom": [
+        "tg:REPLACE_ME_WITH_TELEGRAM_USER_ID"
       ],
-    },
+      "groupPolicy": "allowlist",
+      "streaming": "partial"
+    }
   },
-
-  // ── Cron ───────────────────────────────────────────────────────────
-  // Enables scheduled jobs. Add individual jobs via CLI:
-  //   openclaw cron add --name "nightly-audit" --cron "0 3 * * *" ...
-  cron: {
-    enabled: true,
-    store: "~/.openclaw/cron/cron.json",
-    maxConcurrentRuns: 2,
-  },
-
-  // ── Sessions ───────────────────────────────────────────────────────
-  // Per-sender sessions with idle timeout reset.
-  // Each sender gets an isolated conversation history.
-  session: {
-    scope: "per-sender",
-    idleResetMinutes: 30,
-  },
-
-  // ── Logging ────────────────────────────────────────────────────────
-  logging: {
-    level: "info",
-    dir: "~/.openclaw/logs",
-    maxFiles: 30,
-    json: true,
-  },
-
-  // ── Gateway ────────────────────────────────────────────────────────
-  // Local mode — gateway binds to localhost only.
-  // Default port 18789 per OpenClaw convention.
-  gateway: {
-    mode: "local",
-    host: "127.0.0.1",
-    port: 18789,
-  },
+  "gateway": {
+    "port": 18789,
+    "mode": "local",
+    "auth": {
+      "mode": "token",
+      "token": "REPLACE_ME_WITH_GATEWAY_TOKEN"
+    }
+  }
 }
