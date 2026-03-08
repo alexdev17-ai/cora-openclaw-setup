@@ -1,7 +1,94 @@
 # CORA OpenClaw Setup
 
-Handover package for deploying CORA (Colorectal Oncology Research Agent) on OpenClaw.
+Complete handover package for deploying **CORA** (Colorectal Oncology Research Agent) on OpenClaw. Designed to be executed by a Claude instance on a Hetzner VPS, with human steps clearly marked.
 
-**Status:** In development
+## What is CORA?
 
-See `docs/` for the full setup guide.
+An autonomous 5-agent system that monitors the CRC preclinical literature (~700 abstracts/week), scores novel drug targets on a 9-dimension rubric (/45), and delivers structured dossiers via Notion + daily briefs via Telegram. Runs on a single $10/month Hetzner server with ~$55-65/month in LLM API costs via OpenRouter.
+
+## Quick Start
+
+1. Read `docs/01-architecture.md` first -- it's the map
+2. Follow docs 02-08 in order
+3. Steps tagged `[HUMAN]` require manual action; `[AUTO]` can be executed by the deploying agent; `[VERIFY]` must be checked before proceeding
+
+## Directory Structure
+
+```
+cora-openclaw-setup/
+|
+|-- README.md                          # This file
+|
+|-- config/
+|   |-- openclaw.json                  # Complete JSON5 config (5 agents, Telegram, cron)
+|
+|-- agents/
+|   |-- cora-soul.md                   # CORA coordinator persona (the key file)
+|   |-- scout-soul.md                  # SCOUT literature surveillance
+|   |-- analyst-soul.md                # ANALYST data extraction
+|   |-- devil-soul.md                  # DEVIL falsification specialist
+|   |-- patent-soul.md                 # PATENT competitive intelligence
+|
+|-- science/
+|   |-- crc-framework.md               # CRC biology reference (founding mutations, CMS, classes)
+|   |-- scoring-rubric.md              # 9-dimension /45 scoring system + gates
+|   |-- query-library.md               # All PubMed + API queries (18 groups)
+|
+|-- docs/
+|   |-- 01-architecture.md             # System overview, data flow, corrections table
+|   |-- 02-infrastructure.md           # Hetzner CX32 setup, hardening
+|   |-- 03-openclaw-install.md         # OpenClaw install, workspace creation
+|   |-- 04-integrations.md             # OpenRouter, Telegram, Notion, PubMed
+|   |-- 05-workflows.md               # Cron job registration (all CLI commands)
+|   |-- 06-security.md                 # Docker, firewall, supply chain, audit
+|   |-- 07-validation.md              # 13 post-setup verification tests
+|   |-- 08-operations.md              # Costs, maintenance, monitoring, backup
+|
+|-- research/
+|   |-- 00-verified-facts.md           # Ground truth: verified from GitHub source
+|   |-- 01-openclaw-platform.md        # Platform fact-check results
+|   |-- 03-security.md                 # Security research findings
+|   |-- 04-drug-discovery-ai.md        # Drug discovery AI improvements
+|   |-- 05-best-practices.md           # OpenClaw best practices
+|   |-- source-scientific-framework.md # Original scientific planning corpus
+```
+
+## Key Corrections from Original Plan
+
+| Original Claim | Reality |
+|---|---|
+| Config is YAML | **JSON5** (`~/.openclaw/openclaw.json`) |
+| Install via curl pipe bash | **`npm install -g openclaw@latest`** |
+| Skills install via `openclaw skills install` | **`npx openclawskill install <name>`** |
+| ClawHub at clawhub.com | **openclawskill.ai** |
+| Scheduler in config file | **CLI: `openclaw cron add`** |
+| Agent-to-agent enabled by default | **Must set `tools.agentToAgent.enabled: true`** |
+
+## Estimated Monthly Cost
+
+| Category | Cost |
+|---|---|
+| Hetzner CX32 | ~$10 |
+| LLM APIs (OpenRouter) | ~$55-65 |
+| **Total** | **~$65-75** |
+
+All external APIs (PubMed, Semantic Scholar, Lens.org, Telegram, Notion) are free at CORA's volume.
+
+## For the Executing Agent
+
+- Start with `docs/01-architecture.md`
+- Deploy `config/openclaw.json` to `~/.openclaw/openclaw.json`
+- Deploy each `agents/*-soul.md` to the corresponding `~/.openclaw/workspace-<agent>/SOUL.md`
+- Register cron jobs from `docs/05-workflows.md`
+- Run all 13 validation tests from `docs/07-validation.md`
+- The `science/` directory is reference material -- agents read it but don't deploy it
+
+## Human Steps Required
+
+Before the deploying agent can proceed, you (the human) must:
+
+1. **Create a Hetzner Cloud account** and provision a CX32 server
+2. **Create an OpenRouter API key** at openrouter.ai and set budget caps
+3. **Create a Telegram bot** via @BotFather and get your user ID
+4. **Create a Notion integration** and database with the schema in `docs/04-integrations.md`
+5. **Provide tokens** to the deploying agent for insertion into `openclaw.json`
