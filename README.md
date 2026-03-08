@@ -9,7 +9,7 @@ An autonomous 5-agent system that monitors the CRC preclinical literature (~700 
 ## Quick Start
 
 1. Read `docs/01-architecture.md` first -- it's the map
-2. Follow docs 02-08 in order
+2. Follow docs 02-08 in order (09 is API reference)
 3. Steps tagged `[HUMAN]` require manual action; `[AUTO]` can be executed by the deploying agent; `[VERIFY]` must be checked before proceeding
 
 ## Directory Structure
@@ -43,6 +43,7 @@ cora-openclaw-setup/
 |   |-- 06-security.md                 # Docker, firewall, supply chain, audit
 |   |-- 07-validation.md              # 13 post-setup verification tests
 |   |-- 08-operations.md              # Costs, maintenance, monitoring, backup
+|   |-- 09-api-reference.md           # PubMed, PMC OA, Europe PMC, Semantic Scholar APIs
 |
 |-- research/
 |   |-- 00-verified-facts.md           # Ground truth: verified from GitHub source
