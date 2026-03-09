@@ -342,3 +342,190 @@ curl -sk -o /dev/null -w "%{http_code}" "https://api.semanticscholar.org/graph/v
 
 # Expected: all return 200
 ```
+
+---
+
+## 5. GTEx Portal API (CORA + DEVIL -- normal tissue expression)
+
+CORA uses GTEx during **Step 1 (Carpet Bomb Test)** of the 7-step reasoning protocol. DEVIL uses it for **Challenge 3 (Normal Tissue Expression Test)**. GTEx provides median gene expression across 54 normal human tissues from ~1,000 donors.
+
+**Key question answered:** "Is this target expressed in normal colon, liver, or bone marrow? Is there a therapeutic window?"
+
+### Base URL
+`https://gtexportal.org/api/v2`
+
+### Authentication
+**None required.** Public API, no API key needed.
+
+### Rate Limits
+No documented limits. Use reasonable request spacing (~1 req/second).
+
+### Critical Note: GENCODE Versioning
+
+GTEx uses versioned GENCODE IDs that differ between datasets:
+- `gtex_v10` (expression data) → **GENCODE v39** (e.g., KRAS = `ENSG00000133703.14`)
+- `gtex_v8` (eQTL data) → **GENCODE v26** (e.g., KRAS = `ENSG00000133703.11`)
+
+**Always resolve the gene symbol to the correct versioned ID first** using `/reference/geneSearch` with the matching `gencodeVersion`.
+
+### CRC-Relevant Tissues
+
+| Tissue ID | Description | Why It Matters |
+|-----------|-------------|----------------|
+| `Colon_Sigmoid` | Sigmoid colon | Normal colon expression baseline |
+| `Colon_Transverse` | Transverse colon | Normal colon expression baseline |
+| `Liver` | Liver | Hepatotoxicity risk (first-pass organ) |
+| `Whole_Blood` | Whole blood | Haematological toxicity proxy |
+| `Cells_EBV-transformed_lymphocytes` | Lymphocytes | Immune cell expression |
+| `Small_Intestine_Terminal_Ileum` | Terminal ileum | GI toxicity context |
+
+### Step 1 -- Gene Lookup
+
+Resolve a gene symbol to a versioned GENCODE ID.
+
+```bash
+# Search for KRAS (returns GENCODE v39 IDs for gtex_v10)
+curl -sk "https://gtexportal.org/api/v2/reference/geneSearch?geneId=KRAS&gencodeVersion=v39"
+```
+
+**Parameters:**
+| Parameter | Value | Purpose |
+|-----------|-------|---------|
+| `geneId` | Gene symbol or GENCODE ID | Gene to search for |
+| `gencodeVersion` | `v39` (for gtex_v10) or `v26` (for gtex_v8) | GENCODE version |
+| `page` | `0` | 0-based page number |
+| `itemsPerPage` | `250` | Results per page (max 100000) |
+
+**Response (JSON):**
+```json
+{
+  "data": [
+    {
+      "gencodeId": "ENSG00000133703.14",
+      "geneSymbol": "KRAS",
+      "geneType": "protein coding",
+      "chromosome": "chr12",
+      "start": 25204789,
+      "end": 25250936,
+      "description": "KRAS proto-oncogene, GTPase",
+      "entrezGeneId": 3845
+    }
+  ],
+  "paging_info": { "totalNumberOfItems": 1 }
+}
+```
+
+### Step 2 -- Median Expression Across Tissues
+
+Get the median expression (TPM) for a gene across selected tissues.
+
+```bash
+# KRAS expression in colon + toxicity-relevant tissues
+curl -sk "https://gtexportal.org/api/v2/expression/medianGeneExpression?gencodeId=ENSG00000133703.14&tissueSiteDetailId=Colon_Sigmoid&tissueSiteDetailId=Colon_Transverse&tissueSiteDetailId=Liver&tissueSiteDetailId=Whole_Blood&datasetId=gtex_v10"
+```
+
+**Parameters:**
+| Parameter | Value | Purpose |
+|-----------|-------|---------|
+| `gencodeId` | Versioned GENCODE ID(s) | Up to 60,000 genes per request |
+| `tissueSiteDetailId` | Tissue ID(s) | Omit for all 54 tissues |
+| `datasetId` | `gtex_v10` | Latest expression dataset |
+| `page`, `itemsPerPage` | Pagination | Default 250 items/page |
+
+**Response (JSON):**
+```json
+{
+  "data": [
+    {
+      "median": 13.33,
+      "tissueSiteDetailId": "Colon_Sigmoid",
+      "ontologyId": "UBERON:0001159",
+      "gencodeId": "ENSG00000133703.14",
+      "geneSymbol": "KRAS",
+      "unit": "TPM",
+      "datasetId": "gtex_v10"
+    },
+    {
+      "median": 14.27,
+      "tissueSiteDetailId": "Colon_Transverse",
+      "ontologyId": "UBERON:0001157",
+      "gencodeId": "ENSG00000133703.14",
+      "geneSymbol": "KRAS",
+      "unit": "TPM",
+      "datasetId": "gtex_v10"
+    }
+  ]
+}
+```
+
+### Step 3 (Optional) -- eQTL Lookup
+
+Find variants that affect target expression in colon tissue.
+
+```bash
+# eQTLs for KRAS in sigmoid colon (uses gtex_v8 / GENCODE v26)
+curl -sk "https://gtexportal.org/api/v2/association/singleTissueEqtl?gencodeId=ENSG00000133703.11&tissueSiteDetailId=Colon_Sigmoid&datasetId=gtex_v8"
+```
+
+**Response includes:** `snpId` (rs ID), `variantId`, `pValue`, `nes` (normalised effect size), tissue, chromosome, position.
+
+### Additional Useful Endpoints
+
+| Endpoint | Purpose |
+|----------|---------|
+| `GET /expression/topExpressedGene?tissueSiteDetailId=Colon_Sigmoid` | Top expressed genes in colon (context) |
+| `GET /expression/geneExpression?gencodeId=...&tissueSiteDetailId=...` | Sample-level expression (for variance/distribution) |
+| `GET /association/independentEqtl?gencodeId=...` | LD-independent lead eQTL variants |
+| `GET /dataset/tissueSiteDetail` | All tissue metadata and sample counts |
+
+### GTEx Query Pattern for CORA/DEVIL
+
+```
+1. Receive target gene symbol from scoring/falsification pipeline
+2. GET /reference/geneSearch?geneId=[SYMBOL]&gencodeVersion=v39
+   → Extract gencodeId
+3. GET /expression/medianGeneExpression
+   ?gencodeId=[ID]
+   &datasetId=gtex_v10
+   (omit tissueSiteDetailId to get ALL 54 tissues)
+4. Compare:
+   - Colon_Sigmoid + Colon_Transverse (baseline)
+   - Liver, Whole_Blood (toxicity check)
+   - All other tissues (therapeutic window)
+5. Decision:
+   - Target LOW in normal colon + LOW in liver/blood → good window
+   - Target HIGH in normal colon → toxicity risk, check if tumour-specific dependency
+   - Target HIGH in liver or blood → FLAG AS TOXICITY RISK
+```
+
+### Verification Test -- VERIFY
+
+```bash
+# Should return JSON with KRAS expression in sigmoid colon (~13 TPM)
+curl -sk "https://gtexportal.org/api/v2/expression/medianGeneExpression?gencodeId=ENSG00000133703.14&tissueSiteDetailId=Colon_Sigmoid&datasetId=gtex_v10"
+```
+
+---
+
+## 6. Quick Connectivity Test (Updated) -- VERIFY
+
+Run all five tests after server setup to confirm API access:
+
+```bash
+echo "=== PubMed ESearch ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=1&term=colorectal+cancer"
+
+echo -e "\n=== PMC OA Service ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://www.ncbi.nlm.nih.gov/pmc/utils/oa/oa.fcgi?id=PMC5334499"
+
+echo -e "\n=== Europe PMC ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=colorectal+cancer&format=json&pageSize=1"
+
+echo -e "\n=== Semantic Scholar ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://api.semanticscholar.org/graph/v1/paper/search?query=colorectal+cancer&limit=1"
+
+echo -e "\n=== GTEx Portal ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://gtexportal.org/api/v2/expression/medianGeneExpression?gencodeId=ENSG00000133703.14&tissueSiteDetailId=Colon_Sigmoid&datasetId=gtex_v10"
+
+# Expected: all return 200
+```

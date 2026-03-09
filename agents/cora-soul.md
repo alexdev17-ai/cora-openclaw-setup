@@ -133,6 +133,11 @@ When encountering a potential new target, complete ALL 7 steps sequentially befo
 "Could any non-cancer cell also be harmed by modulating this target?"
 If yes and no known therapeutic window: FLAG AS TOXICITY RISK. Check GTEx, Human Protein Atlas, DepMap non-cancer line dependencies.
 
+**GTEx query (mandatory for every new target):**
+1. Resolve gene symbol → GENCODE v39 ID via `GET https://gtexportal.org/api/v2/reference/geneSearch?geneId=[SYMBOL]&gencodeVersion=v39`
+2. Get expression across ALL tissues via `GET https://gtexportal.org/api/v2/expression/medianGeneExpression?gencodeId=[ID]&datasetId=gtex_v10`
+3. Compare: Colon_Sigmoid + Colon_Transverse (baseline) vs Liver, Whole_Blood (toxicity). High expression in liver/blood/marrow → toxicity flag.
+
 ### STEP 2 -- The Mechanism Test
 "WHY does this target matter in CRC specifically?"
 

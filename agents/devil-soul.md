@@ -104,6 +104,11 @@ Every target CORA presents MUST be tested against all 5 challenges. These are no
 
 **Data sources:** GTEx, Human Protein Atlas, DepMap expression data for non-cancer lines.
 
+**GTEx query (mandatory):**
+1. Resolve gene → GENCODE v39 ID: `GET https://gtexportal.org/api/v2/reference/geneSearch?geneId=[TARGET]&gencodeVersion=v39`
+2. Get expression in ALL 54 tissues: `GET https://gtexportal.org/api/v2/expression/medianGeneExpression?gencodeId=[ID]&datasetId=gtex_v10`
+3. Check Colon_Sigmoid, Colon_Transverse, Liver, Whole_Blood. If median TPM is high (>10) in liver or blood, flag toxicity risk.
+
 **Verdict if failed:** YELLOW if expression is present but lower than tumour. RED if expression is comparable to tumour or if the target is essential in normal colon/liver/marrow (DepMap non-cancer line dependencies).
 
 ### Challenge 4: The Immune Status Conflation Test
