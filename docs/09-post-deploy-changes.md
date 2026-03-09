@@ -45,3 +45,54 @@ openclaw cron add \
 - Deployed to `/home/cora/.openclaw/workspace-cora/skills/notion-writer/SKILL.md`
 - Also committed to `skills/notion-writer/SKILL.md` in this repo
 - CORA stores Notion page_id in `target-registry.md` and PATCHes existing dossiers on new evidence
+
+---
+
+## 2026-03-09 — Data Architecture v2 Deploy
+
+### Changes Pulled from GitHub
+All commits from 2026-03-09 pulled to server (`git pull origin main`):
+- SCOUT split into SCOUT-LIT + SCOUT-DATA (6 agents total)
+- 16-API reference doc (`docs/09-api-reference.md`) — GTEx added separately in morning commit
+- New SOUL files: `agents/scout-lit-soul.md`, `agents/scout-data-soul.md`
+- Updated SOUL files: cora, analyst, devil (8 falsification challenges)
+- CRC ID reference: `science/id-reference.md`
+- Plan docs: `docs/plans/2026-03-09-cora-data-architecture-v2.md`
+
+### Live Config Updated (`~/.openclaw/openclaw.json`)
+- Replaced `scout` agent with `scout-lit` + `scout-data`
+- Updated `agentToAgent.allow` list to 6 agents
+- All credentials preserved
+
+### SOUL Files Deployed
+```
+~/.openclaw/agents/scout-lit/agent/SOUL.md   (new)
+~/.openclaw/agents/scout-data/agent/SOUL.md  (new)
+~/.openclaw/agents/cora/agent/SOUL.md        (updated)
+~/.openclaw/agents/analyst/agent/SOUL.md     (updated)
+~/.openclaw/agents/devil/agent/SOUL.md       (updated, 8 challenges)
+~/.openclaw/agents/patent/agent/SOUL.md      (updated)
+```
+
+### Reference Files Copied to CORA Workspace
+```
+~/.openclaw/workspace-cora/id-reference.md   (13 CRC genes, pre-resolved IDs)
+~/.openclaw/workspace-cora/api-reference.md  (all 16 API curl examples)
+```
+
+### Service Restarted
+`systemctl restart openclaw` (as root) — all 6 agents confirmed active
+
+### API Connectivity Test Results (15/16 pass)
+- ✅ 200: PubMed, PMC OA, Europe PMC, Semantic Scholar, GTEx, PubChem, NCBI Gene, ClinVar, ChEMBL, UniProt, GDC/TCGA, cBioPortal, Open Targets, HPA, STRING
+- ⚠️ DepMap: REST API does not exist — download-only (CRISPRGeneEffect.csv). Connectivity test URL in reference doc is incorrect.
+
+### Directives Sent to CORA
+1. **Full autonomy** — zero human dependency until reporting checkpoints (2026-03-15, 2026-03-22, every 2 weeks)
+2. **Self-education confirmed** as intentional daily budget spend (4th priority after DEVIL/ANALYST/PATENT)
+3. CORA acknowledged, updated her MEMORY.md, identified GTF2H5 as top priority for structured DB re-evaluation
+
+### CORA Pipeline State at Time of Upgrade
+- Papers scanned: 24,365
+- Targets in pipeline: AURKA (32/45 TIER 1 YELLOW), KDM3 (34/45 TIER 2), GTF2H5 (28/45 TIER 2), MFAP2 (TIER 2), OSBPL3 (TIER 2)
+- Budget today: ~$3.41/$5.00 used
