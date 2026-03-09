@@ -7,9 +7,9 @@
 
 ## 1. System Overview
 
-CORA (Colorectal Oncology Research Agent) is an autonomous literature surveillance system that monitors the scientific landscape for novel preclinical drug targets in colorectal cancer. It exists because a single researcher cannot read the ~700 relevant abstracts published per week across PubMed, bioRxiv, patent filings, and clinical trial registries. CORA does not replace scientific judgment -- it compresses the firehose into a ranked shortlist and writes structured dossiers for targets that pass a 9-dimension scoring rubric (/45 points).
+CORA (Colorectal Oncology Research Agent) is an autonomous research intelligence system that monitors the scientific landscape for novel preclinical drug targets in colorectal cancer. It queries 16 data sources -- literature databases, genomic portals, protein databases, and drug databases -- work no single researcher can keep up with. CORA does not replace scientific judgment -- it compresses the firehose into a ranked shortlist and writes structured dossiers for targets that pass a 9-dimension scoring rubric (/45 points).
 
-The system is built on OpenClaw, an open-source multi-agent gateway (TypeScript/Node.js, MIT license), running on a single Hetzner VPS. Five specialised agents coordinate through OpenClaw's inter-agent messaging (`sessions_send`), each with its own workspace, model assignment, and tool permissions. All LLM inference is routed through OpenRouter -- no local GPU required.
+The system is built on OpenClaw, an open-source multi-agent gateway (TypeScript/Node.js, MIT license), running on a single Hetzner VPS. Six specialised agents coordinate through OpenClaw's inter-agent messaging (`sessions_send`), each with its own workspace, model assignment, and tool permissions. All LLM inference is routed through OpenRouter -- no local GPU required. Throughput is governed by the OpenRouter daily spend cap.
 
 The end user is a single researcher in CRC drug target identification. They interact with CORA exclusively through Telegram (daily briefs, ad-hoc queries) and receive structured dossiers in Notion. The system operates autonomously on a daily cron cycle, escalating only when it finds something worth human attention.
 
@@ -24,25 +24,30 @@ The end user is a single researcher in CRC drug target identification. They inte
 |  +-------------------------------------------------------------+  |
 |  |  OpenClaw Gateway  v2026.3.7  (port 18789)                  |  |
 |  |                                                               |  |
-|  |   +----------+    sessions_send    +----------+              |  |
-|  |   |  SCOUT   |<------------------>|   CORA   |              |  |
-|  |   | Gemini   |                    | Kimi K2.5|              |  |
-|  |   | Flash    |                    | (coord.) |              |  |
-|  |   +----------+                    +----+-----+              |  |
-|  |                                        |                     |  |
-|  |   +----------+    sessions_send        |  sessions_send      |  |
-|  |   | ANALYST  |<-----------------------+---+                 |  |
-|  |   | MiniMax  |                        |   |                 |  |
-|  |   | -01      |                        |   |                 |  |
-|  |   +----------+                        |   |                 |  |
-|  |                                       |   |                 |  |
-|  |   +----------+    sessions_send       |   |  sessions_send  |  |
-|  |   |  DEVIL   |<----------------------+   |                 |  |
-|  |   | Kimi K2.5|                            |                 |  |
-|  |   +----------+                            |                 |  |
-|  |                                           |                 |  |
-|  |   +----------+    sessions_send           |                 |  |
-|  |   | PATENT   |<--------------------------+                 |  |
+|  |   +----------+                       +----------+             |  |
+|  |   |SCOUT-LIT |---sessions_send----->|   CORA   |             |  |
+|  |   | Gemini   |  (parallel)          | Kimi K2.5|             |  |
+|  |   | Flash    |                      | (coord.) |             |  |
+|  |   +----------+                      +----+-----+             |  |
+|  |   +----------+                           |                    |  |
+|  |   |SCOUT-DATA|---sessions_send----------^|                   |  |
+|  |   | Gemini   |  (parallel)               |                    |  |
+|  |   | Flash    |                           |                    |  |
+|  |   +----------+                           |                    |  |
+|  |                                          |                    |  |
+|  |   +----------+    sessions_send          |  sessions_send     |  |
+|  |   | ANALYST  |<------------------------+---+                |  |
+|  |   | MiniMax  |                         |   |                |  |
+|  |   | -01      |                         |   |                |  |
+|  |   +----------+                         |   |                |  |
+|  |                                        |   |                |  |
+|  |   +----------+    sessions_send        |   |  sessions_send |  |
+|  |   |  DEVIL   |<-----------------------+   |                |  |
+|  |   | Kimi K2.5|                             |                |  |
+|  |   +----------+                             |                |  |
+|  |                                            |                |  |
+|  |   +----------+    sessions_send            |                |  |
+|  |   | PATENT   |<---------------------------+                |  |
 |  |   | Gemini   |                                              |  |
 |  |   | Flash    |                                              |  |
 |  |   +----------+                                              |  |
@@ -50,20 +55,20 @@ The end user is a single researcher in CRC drug target identification. They inte
 |  +-------------------------------------------------------------+  |
 |                                                                    |
 +------------------------------------------------------------------+
-         |              |              |             |
-         v              v              v             v
-   +-----------+  +-----------+  +----------+  +-----------+
-   | OpenRouter|  | PubMed /  |  | Lens.org |  | Telegram  |
-   | API       |  | bioRxiv / |  | (patents)|  | Bot API   |
-   | (3 LLMs)  |  | Europe PMC|  |          |  |           |
-   +-----------+  | Sem.Schol.|  +----------+  +-----------+
-                  +-----------+                      |
-                                                     v
-                                               +-----------+
-                                               |  Notion   |
-                                               |  (dossier |
-                                               |  storage) |
-                                               +-----------+
+     |          |            |            |           |
+     v          v            v            v           v
++---------+ +--------+ +---------+ +----------+ +---------+
+|OpenRoute| |Literatu| |Genomic  | |Protein + | |Telegram |
+|r API    | |re DBs  | |Portals  | |Drug DBs  | |Bot API  |
+|(3 LLMs) | |PubMed  | |GDC/TCGA | |UniProt   | |         |
+|         | |PMC OA  | |cBioPorta| |HPA       | +---------+
++---------+ |EuropePM| |DepMap   | |STRING    |     |
+            |Sem.Sch.| |Open Targ| |ChEMBL    |     v
+            |GTEx    | +---------+ |PubChem   | +---------+
+            +--------+             |NCBI Gene | | Notion  |
+                                   |ClinVar   | | (dossier|
+                                   +----------+ | storage)|
+                                                 +---------+
 ```
 
 ### Agent Roles
@@ -71,9 +76,10 @@ The end user is a single researcher in CRC drug target identification. They inte
 | Agent | Model | Role | Key Constraints |
 |---|---|---|---|
 | **CORA** | Kimi K2.5 | Coordinator. Receives tasks, owns target registry, runs 9-dimension scoring, writes dossiers, sends daily briefs. | Default agent. Bound to Telegram channel. |
-| **SCOUT** | Gemini Flash | Literature surveillance. Runs PubMed/bioRxiv queries, triages ~700 abstracts/week, flags candidates for deep read. | Read-only sandbox. No file write access. |
-| **ANALYST** | MiniMax-01 | Data extraction. Deep-reads flagged papers (full text when available), extracts structured evidence tables. | Long-context model (handles full papers). |
-| **DEVIL** | Kimi K2.5 | Falsification. Applies 5 CRC-specific challenges to every candidate target. Issues red/yellow/green verdicts. | Adversarial by design. Cannot approve targets. |
+| **SCOUT-LIT** | Gemini Flash | Literature surveillance. Runs PubMed/Europe PMC/Semantic Scholar/Lens.org queries daily. Triages abstracts, flags candidates for deep read. Runs 18 query groups on rotation. | Read-only sandbox. Runs in parallel with SCOUT-DATA. |
+| **SCOUT-DATA** | Gemini Flash | Structured database queries. Queries NCBI Gene, ClinVar, PubChem, ChEMBL on demand for specific targets. Returns structured JSON. | Read-only sandbox. Runs in parallel with SCOUT-LIT. |
+| **ANALYST** | MiniMax-01 | Data extraction. Deep-reads flagged papers. Queries cBioPortal (genomic profiles), Open Targets (associations, tractability), UniProt (protein characterisation). | Long-context model (handles full papers). |
+| **DEVIL** | Kimi K2.5 | Falsification. Applies 8 CRC-specific challenges using GTEx, HPA, STRING, GDC/TCGA, DepMap. Issues red/yellow/green verdicts. | Adversarial by design. Cannot approve targets. |
 | **PATENT** | Gemini Flash | Competitive intelligence. Sweeps Lens.org patents, ClinicalTrials.gov, ChEMBL for existing programs on candidate targets. | Read-only sandbox. |
 
 ---
@@ -81,18 +87,25 @@ The end user is a single researcher in CRC drug target identification. They inte
 ## 3. Data Flow
 
 ```
-PubMed / bioRxiv / Europe PMC
-         |
-         v
-    SCOUT (triage)
-    - Runs query library (~20 queries)
-    - Filters by relevance, date, model system quality
-    - Output: deep-read queue (paper IDs + brief rationale)
-         |
-         v
-    ANALYST (extract)
+Literature DBs                    Structured DBs
+(PubMed, PMC OA,                 (NCBI Gene, ClinVar,
+ Europe PMC, Sem.Scholar)         PubChem, ChEMBL)
+         |                               |
+         v                               v
+    SCOUT-LIT (triage)            SCOUT-DATA (query)
+    - 18 query groups on          - On-demand per target
+      daily rotation              - Returns structured JSON
+    - Scores 1-10                 - Gene, variants, assays,
+    - Queues >= 6 for ANALYST       compounds, cross-links
+         |                               |
+         +---------- PARALLEL -----------+
+                        |
+                        v
+    ANALYST (extract + enrich)
     - Deep-reads full papers from queue
-    - Extracts: target, mechanism, model system, CRC subtype, findings
+    - Queries cBioPortal (mutations, CNA, expression z-scores)
+    - Queries Open Targets (associations, tractability, drugs, safety)
+    - Queries UniProt (protein function, domains, structures)
     - Output: structured evidence records -> target registry
          |
          v
@@ -104,7 +117,7 @@ PubMed / bioRxiv / Europe PMC
          |
          v
     DEVIL (falsify)
-    - 5 CRC-specific challenges (cell line artefact, redundancy, normal tissue, immune status, MSS/MSI conflation)
+    - 8 CRC-specific challenges using GTEx, HPA, STRING, GDC/TCGA, DepMap
     - Verdict: red / yellow / green
     - Output: falsification report appended to target record
          |
@@ -165,9 +178,22 @@ The original planning documents contained several hallucinated or incorrect clai
 | Service | Purpose | Auth |
 |---|---|---|
 | OpenRouter | LLM inference for all 3 models | API key |
-| PubMed / E-utilities | Literature search (primary) | API key (optional but recommended for rate limits) |
-| Semantic Scholar | Citation graph, related papers | API key |
+| PubMed / E-utilities | Literature search (primary) | API key (optional, recommended) |
+| PMC OA | Full text retrieval | Same as E-utilities |
 | Europe PMC | Preprint search | No auth required |
+| Semantic Scholar | Citation graph, related papers | API key |
+| GTEx | Normal tissue expression | No auth required |
+| PubChem | Bioassay search | No auth required |
+| NCBI Gene | Gene annotation | Same as E-utilities |
+| ClinVar | Pathogenic variants | Same as E-utilities |
+| ChEMBL | Drug/compound data | No auth required |
+| UniProt | Protein characterisation | No auth required |
+| GDC/TCGA | Patient genomic data | No auth required |
+| DepMap | Cell line dependencies | No auth required |
+| cBioPortal | CRC genomic profiles | No auth required |
+| Open Targets | Target-disease associations | No auth required |
+| HPA | Protein expression (IHC) | No auth required |
+| STRING | Protein interaction networks | No auth required |
 | Lens.org | Patent search | API key |
 | Telegram Bot API | User interaction (daily briefs, queries) | Bot token |
 | Notion API | Dossier storage | Integration token |
@@ -240,16 +266,17 @@ Every step in the deployment guides (`docs/02-*.md` onward) is tagged with exact
 | Category | Item | Cost/Month |
 |---|---|---|
 | **Server** | Hetzner CX32 (4 vCPU, 8 GB, Ubuntu 24.04) | ~$10 |
-| **LLM - SCOUT** | Gemini Flash, ~8M in + 1M out tokens (abstract triage) | ~$5 |
-| **LLM - ANALYST** | MiniMax-01, ~65M in + 6.5M out tokens (deep reads + self-education) | ~$20 |
-| **LLM - CORA** | Kimi K2.5, ~9M in + 4.5M out tokens (scoring, briefs, combinations) | ~$18 |
-| **LLM - DEVIL** | Kimi K2.5, ~5M in + 2.5M out tokens (falsification) | ~$10 |
-| **LLM - PATENT** | Gemini Flash, ~3M in + 0.5M out tokens (patent/CT.gov sweeps) | ~$2 |
+| **LLM - SCOUT-LIT** | Gemini Flash (abstract triage) | variable |
+| **LLM - SCOUT-DATA** | Gemini Flash (database queries) | variable |
+| **LLM - ANALYST** | MiniMax-01 (deep reads + enrichment) | variable |
+| **LLM - CORA** | Kimi K2.5 (scoring, briefs, combinations) | variable |
+| **LLM - DEVIL** | Kimi K2.5 (falsification, 8 challenges) | variable |
+| **LLM - PATENT** | Gemini Flash (patent/CT.gov sweeps) | variable |
 | | | |
-| **API subtotal** | | **~$55-65** |
-| **Total** | | **~$65-75** |
+| **LLM subtotal** | Governed by OpenRouter daily spend cap | **variable** |
+| **Total** | Server + LLM costs | **~$10 + LLM** |
 
-External APIs (PubMed, Semantic Scholar, Lens.org) are free at the volumes CORA uses. Telegram Bot API is free. Notion API is free for a single integration.
+All 16 external data APIs are free at CORA's volume. Telegram Bot API and Notion API are also free.
 
 ---
 

@@ -13,7 +13,7 @@ header-includes:
 
 # What Is CORA?
 
-CORA (Colorectal Oncology Research Agent) is an automated literature surveillance system for **preclinical CRC drug target identification**. It reads approximately 700 new abstracts per week across PubMed, bioRxiv, patent filings, and preprint servers -- work no single researcher can keep up with -- and distils them into a ranked shortlist of promising drug targets with structured dossiers.
+CORA (Colorectal Oncology Research Agent) is an automated research intelligence system for **preclinical CRC drug target identification**. It monitors 16 data sources -- literature databases (PubMed, Europe PMC, Semantic Scholar), genomic portals (GDC/TCGA, cBioPortal, DepMap), protein databases (UniProt, HPA, STRING), drug databases (ChEMBL, Open Targets, PubChem), and more -- work no single researcher can keep up with -- and distils them into a ranked shortlist of promising drug targets with structured dossiers.
 
 CORA does not replace scientific judgment. It compresses the literature firehose into a scored, falsified, structured shortlist so the researcher spends their time **evaluating the best candidates** rather than finding them.
 
@@ -21,29 +21,30 @@ It runs on OpenClaw, an open-source multi-agent platform (the operating system t
 
 \bigskip
 
-# The Team -- 5 AI Agents
+# The Team -- 6 AI Agents
 
 Think of it as a virtual research group. Each agent has a specific role and personality.
 
 | Agent | Role | Personality |
 |:------|:-----|:------------|
 | **CORA** (coordinator) | The PI. Scores targets, makes tier decisions, writes dossiers, sends daily briefs. | Rigorous, methodical. Will not cut corners on scoring. Will not override a negative verdict without new evidence. |
-| **SCOUT** | Literature surveillance. Scans all new publications daily, triages by relevance. | Fast, broad, systematic. Runs 18 query groups covering CRISPR screens to TME targets to PROTACs. |
-| **ANALYST** | Deep-reads full papers flagged by SCOUT. Extracts structured data (target, mechanism, model system, CRC subtype). | Thorough, detail-oriented. Reads entire papers, not just abstracts. |
-| **DEVIL** | Falsification specialist -- a built-in sceptic. Applies 5 CRC-specific challenges to every candidate. Issues RED/YELLOW/GREEN verdicts. | Adversarial by design. Its job is to find the fatal flaw. A RED verdict blocks the target from advancing. |
+| **SCOUT-LIT** | Literature surveillance. Scans PubMed, Europe PMC, Semantic Scholar, Lens.org daily. Triages by relevance. Runs 18 query groups on rotation. | Fast, broad, systematic. Runs in parallel with SCOUT-DATA. |
+| **SCOUT-DATA** | Structured database queries. Queries NCBI Gene, ClinVar, PubChem, ChEMBL on demand for specific targets. | Precise, structured. Returns JSON per target. |
+| **ANALYST** | Deep-reads full papers flagged by SCOUT-LIT. Extracts structured data from papers + queries cBioPortal, Open Targets, UniProt for genomic/association profiles. | Thorough, detail-oriented. Reads entire papers, not just abstracts. |
+| **DEVIL** | Falsification specialist -- a built-in sceptic. Applies 8 CRC-specific challenges to every candidate. Issues RED/YELLOW/GREEN verdicts. Uses GTEx, HPA, STRING, GDC/TCGA, DepMap for evidence. | Adversarial by design. Its job is to find the fatal flaw. A RED verdict blocks the target from advancing. |
 | **PATENT** | Competitive intelligence. Weekly sweeps of Lens.org patents, ClinicalTrials.gov, and ChEMBL. | Surveillance-focused. Reports what is already out there. |
 
 \bigskip
 
 # How It Works -- The Daily Cycle
 
-1. **SCOUT** runs 18 search queries overnight, scans approximately 100 abstracts per day, scores relevance 1--10, and queues anything scoring 6 or above for deep reading.
+1. **SCOUT-LIT** and **SCOUT-DATA** run in parallel. SCOUT-LIT runs 18 literature search queries, scores relevance 1--10, and queues anything scoring 6 or above for deep reading. SCOUT-DATA queries structured databases for specific targets on demand.
 
-2. **ANALYST** reads the full papers and extracts structured evidence: target, mechanism, model system, CRC subtype, and key findings.
+2. **ANALYST** reads the full papers and extracts structured evidence. Also queries cBioPortal (genomic profiles), Open Targets (association scores, tractability), and UniProt (protein characterisation).
 
 3. **CORA** runs every new target through a **7-step reasoning protocol**, then scores it on 9 dimensions (out of 45 points).
 
-4. **DEVIL** challenges any target approaching the dossier threshold with 5 CRC-specific tests.
+4. **DEVIL** challenges any target approaching the dossier threshold with 8 CRC-specific tests (cell line artefact, redundancy, normal tissue, immune status, MSS/MSI conflation, patient relevance, protein expression, pathway redundancy).
 
 5. Targets that pass all gates receive a full **Notion dossier**. All findings appear in a daily **Telegram brief** at 08:00 UTC.
 
@@ -85,15 +86,18 @@ Each target is scored 0--5 on nine dimensions. A score of "INSUFFICIENT" (no dat
 
 \newpage
 
-# DEVIL's 5 CRC-Specific Challenges
+# DEVIL's 8 CRC-Specific Challenges
 
-Every candidate target must survive all five challenges before it can advance:
+Every candidate target must survive all eight challenges before it can advance:
 
 1. **Cell Line Artefact** -- Is this finding real biology or a cell line quirk?
 2. **Redundancy** -- Will the pathway simply compensate?
 3. **Normal Tissue Toxicity** -- Will this harm healthy colon, liver, or bone marrow?
 4. **Immune Status** -- Has this been properly tested in the right immune context?
 5. **MSS/MSI Conflation** -- Is MSI-H evidence being wrongly claimed for MSS patients?
+6. **Patient Relevance** -- Does GDC/TCGA mutation data support this target in real CRC patients?
+7. **Protein Expression** -- Does HPA immunohistochemistry confirm protein-level expression in CRC tissue?
+8. **Pathway Redundancy** -- Does STRING PPI data reveal compensatory partners that could bypass inhibition?
 
 **Verdicts:**
 

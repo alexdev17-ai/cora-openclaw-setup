@@ -4,7 +4,7 @@ Complete handover package for deploying **CORA** (Colorectal Oncology Research A
 
 ## What is CORA?
 
-An autonomous 5-agent system that monitors the CRC preclinical literature (~700 abstracts/week), scores novel drug targets on a 9-dimension rubric (/45), and delivers structured dossiers via Notion + daily briefs via Telegram. Runs on a single $10/month Hetzner server with ~$55-65/month in LLM API costs via OpenRouter.
+An autonomous 6-agent system that monitors the CRC preclinical literature across 16 data sources, scores novel drug targets on a 9-dimension rubric (/45), and delivers structured dossiers via Notion + daily briefs via Telegram. Runs on a single $10/month Hetzner server with LLM API costs via OpenRouter (governed by daily spend cap).
 
 ## Quick Start
 
@@ -20,19 +20,21 @@ cora-openclaw-setup/
 |-- README.md                          # This file
 |
 |-- config/
-|   |-- openclaw.json                  # Complete JSON5 config (5 agents, Telegram, cron)
+|   |-- openclaw.json                  # Complete JSON5 config (6 agents, Telegram, cron)
 |
 |-- agents/
 |   |-- cora-soul.md                   # CORA coordinator persona (the key file)
-|   |-- scout-soul.md                  # SCOUT literature surveillance
+|   |-- scout-lit-soul.md              # SCOUT-LIT literature surveillance
+|   |-- scout-data-soul.md             # SCOUT-DATA structured database queries
 |   |-- analyst-soul.md                # ANALYST data extraction
-|   |-- devil-soul.md                  # DEVIL falsification specialist
+|   |-- devil-soul.md                  # DEVIL falsification specialist (8 challenges)
 |   |-- patent-soul.md                 # PATENT competitive intelligence
 |
 |-- science/
 |   |-- crc-framework.md               # CRC biology reference (founding mutations, CMS, classes)
 |   |-- scoring-rubric.md              # 9-dimension /45 scoring system + gates
 |   |-- query-library.md               # All PubMed + API queries (18 groups)
+|   |-- id-reference.md                # CRC ID quick-lookup (Entrez, Ensembl, EFO, study IDs)
 |
 |-- docs/
 |   |-- 01-architecture.md             # System overview, data flow, corrections table
@@ -43,14 +45,16 @@ cora-openclaw-setup/
 |   |-- 06-security.md                 # Docker, firewall, supply chain, audit
 |   |-- 07-validation.md              # 13 post-setup verification tests
 |   |-- 08-operations.md              # Costs, maintenance, monitoring, backup
-|   |-- 09-api-reference.md           # PubMed, PMC OA, Europe PMC, Semantic Scholar APIs
+|   |-- 09-api-reference.md           # 16 APIs (PubMed through STRING) + connectivity tests
+|   |-- 09-post-deploy-changes.md     # Changes made after initial deployment
+|   |-- plans/                         # Architecture plans and design docs
 |
 |-- research/
 |   |-- 00-verified-facts.md           # Ground truth: verified from GitHub source
 |   |-- 01-openclaw-platform.md        # Platform fact-check results
 |   |-- 03-security.md                 # Security research findings
 |   |-- 04-drug-discovery-ai.md        # Drug discovery AI improvements
-|   |-- 05-best-practices.md           # OpenClaw best practices
+|   |-- 05-best-practices.md           # OpenClan best practices
 |   |-- source-scientific-framework.md # Original scientific planning corpus
 ```
 
@@ -73,7 +77,7 @@ cora-openclaw-setup/
 | LLM APIs (OpenRouter) | ~$55-65 |
 | **Total** | **~$65-75** |
 
-All external APIs (PubMed, Semantic Scholar, Lens.org, Telegram, Notion) are free at CORA's volume.
+All 16 external data APIs (PubMed, PMC OA, Europe PMC, Semantic Scholar, GTEx, PubChem, NCBI Gene, ClinVar, ChEMBL, UniProt, GDC/TCGA, DepMap, cBioPortal, Open Targets, HPA, STRING) are free. Telegram and Notion APIs are also free at CORA's volume.
 
 ## For the Executing Agent
 
