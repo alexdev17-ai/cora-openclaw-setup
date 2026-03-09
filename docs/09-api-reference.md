@@ -1,6 +1,6 @@
 # API Reference for CORA Agents
 
-Practical reference for the three literature APIs the agents call. Includes curl examples the deploying agent can use to verify connectivity.
+Practical reference for the sixteen APIs the agents call. Includes curl examples the deploying agent can use to verify connectivity.
 
 ---
 
@@ -13,7 +13,7 @@ SCOUT uses E-utilities to search PubMed abstracts. Two endpoints: **ESearch** (f
 - EFetch: `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi`
 
 ### Rate Limits
-- **Without API key:** 3 requests/second (sufficient for CORA's ~700 abstracts/week)
+- **Without API key:** 3 requests/second
 - **With API key:** 10 requests/second
 - Register at `https://www.ncbi.nlm.nih.gov/account/` for an API key (optional but recommended)
 
@@ -323,28 +323,6 @@ curl -sk "https://api.semanticscholar.org/graph/v1/paper/search?query=colorectal
 
 ---
 
-## 5. Quick Connectivity Test -- VERIFY
-
-Run all four tests after server setup to confirm API access:
-
-```bash
-echo "=== PubMed ESearch ==="
-curl -sk -o /dev/null -w "%{http_code}" "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=1&term=colorectal+cancer"
-
-echo -e "\n=== PMC OA Service ==="
-curl -sk -o /dev/null -w "%{http_code}" "https://www.ncbi.nlm.nih.gov/pmc/utils/oa/oa.fcgi?id=PMC5334499"
-
-echo -e "\n=== Europe PMC ==="
-curl -sk -o /dev/null -w "%{http_code}" "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=colorectal+cancer&format=json&pageSize=1"
-
-echo -e "\n=== Semantic Scholar ==="
-curl -sk -o /dev/null -w "%{http_code}" "https://api.semanticscholar.org/graph/v1/paper/search?query=colorectal+cancer&limit=1"
-
-# Expected: all return 200
-```
-
----
-
 ## 5. GTEx Portal API (CORA + DEVIL -- normal tissue expression)
 
 CORA uses GTEx during **Step 1 (Carpet Bomb Test)** of the 7-step reasoning protocol. DEVIL uses it for **Challenge 3 (Normal Tissue Expression Test)**. GTEx provides median gene expression across 54 normal human tissues from ~1,000 donors.
@@ -354,11 +332,11 @@ CORA uses GTEx during **Step 1 (Carpet Bomb Test)** of the 7-step reasoning prot
 ### Base URL
 `https://gtexportal.org/api/v2`
 
-### Authentication
-**None required.** Public API, no API key needed.
-
 ### Rate Limits
 No documented limits. Use reasonable request spacing (~1 req/second).
+
+### Authentication
+**None required.** Public API, no API key needed.
 
 ### Critical Note: GENCODE Versioning
 
@@ -507,25 +485,991 @@ curl -sk "https://gtexportal.org/api/v2/expression/medianGeneExpression?gencodeI
 
 ---
 
-## 6. Quick Connectivity Test (Updated) -- VERIFY
+## 6. PubChem Bioassay Search (SCOUT-DATA -- compound activity)
 
-Run all five tests after server setup to confirm API access:
+SCOUT-DATA uses PubChem to find bioassays targeting genes in CRC context. Two APIs: **E-utilities** (search) and **PUG REST** (detailed data).
+
+### Base URLs
+- E-utilities: `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi` (db=pcassay)
+- PUG REST: `https://pubchem.ncbi.nlm.nih.gov/rest/pug`
+
+### Rate Limits
+Same as PubMed E-utilities: 3 req/s without key, 10 req/s with key.
+
+### Authentication
+None required. Optional NCBI API key for higher rate limit.
+
+### Search for assays by gene + CRC context
 
 ```bash
-echo "=== PubMed ESearch ==="
+# Find PubChem bioassays for KRAS in colorectal cancer context
+curl -sk "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pcassay&term=KRAS+AND+colorectal&retmode=json"
+```
+
+**Parameters:**
+| Parameter | Value | Purpose |
+|-----------|-------|---------|
+| `db` | `pcassay` | PubChem BioAssay database |
+| `term` | URL-encoded query | Gene + disease context |
+| `retmode` | `json` | Return JSON (default is XML) |
+| `retmax` | `20` | Max results to return (default 20) |
+
+**Response (JSON):**
+```json
+{
+  "esearchresult": {
+    "count": "15",
+    "retmax": "15",
+    "idlist": ["1259405", "1259404", "..."],
+    "querytranslation": "KRAS AND colorectal"
+  }
+}
+```
+
+### Get assay summary
+
+```bash
+# Get summary for a specific assay ID
+curl -sk "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pcassay&id=1259405&retmode=json"
+```
+
+**Response snippet:**
+```json
+{
+  "result": {
+    "1259405": {
+      "uid": "1259405",
+      "assayname": "...",
+      "assaydescription": "...",
+      "activecount": 42,
+      "totalcount": 350
+    }
+  }
+}
+```
+
+### PUG REST -- gene-centric compound data
+
+```bash
+# Get concise compound activity data for KRAS (Gene ID 3845)
+curl -sk "https://pubchem.ncbi.nlm.nih.gov/rest/pug/gene/geneid/3845/concise/JSON"
+```
+
+**Note:** Requires integer NCBI Gene ID (3845 = KRAS), not gene symbol. Use NCBI Gene search (Section 7) to resolve symbols to IDs.
+
+**Note:** Biologics (e.g., cetuximab) have no PubChem compound records -- PubChem covers small molecules only.
+
+### Batch Pattern for SCOUT-DATA
+
+```
+1. Resolve gene symbol to NCBI Gene ID (via Section 7 / NCBI Gene)
+2. ESearch db=pcassay with gene + CRC terms
+3. ESummary for top assay results
+4. PUG REST for gene-centric compound summary
+5. Return: assay count, active compound count, top IC50/EC50 values
+```
+
+### Verification Test -- VERIFY
+
+```bash
+# Should return JSON with assay IDs for KRAS + colorectal
+curl -sk "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pcassay&term=KRAS+AND+colorectal&retmode=json"
+```
+
+---
+
+## 7. NCBI Gene (SCOUT-DATA -- gene annotation)
+
+SCOUT-DATA queries NCBI Gene for authoritative gene summaries, chromosomal location, OMIM disease links, and isoform data.
+
+### Base URL
+Same E-utilities: `esearch.fcgi` (db=gene) and `esummary.fcgi` (db=gene)
+
+### Rate Limits
+Same as PubMed E-utilities: 3 req/s without key, 10 req/s with key.
+
+### Authentication
+None required. Optional NCBI API key for higher rate limit.
+
+### Search for gene
+
+```bash
+# Search for KRAS in human
+curl -sk "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=gene&term=KRAS+AND+human%5Borgn%5D&retmode=json"
+```
+
+**Parameters:**
+| Parameter | Value | Purpose |
+|-----------|-------|---------|
+| `db` | `gene` | NCBI Gene database |
+| `term` | URL-encoded query | Gene symbol + organism filter |
+| `retmode` | `json` | Return JSON |
+| `retmax` | `20` | Max results |
+
+**Response (JSON):**
+```json
+{
+  "esearchresult": {
+    "count": "1",
+    "retmax": "1",
+    "idlist": ["3845"],
+    "querytranslation": "KRAS AND human[orgn]"
+  }
+}
+```
+
+### Get gene summary
+
+```bash
+# Get detailed gene summary for KRAS (Gene ID 3845)
+curl -sk "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=gene&id=3845&retmode=json"
+```
+
+**Response snippet:**
+```json
+{
+  "result": {
+    "3845": {
+      "uid": "3845",
+      "name": "KRAS",
+      "description": "KRAS proto-oncogene, GTPase",
+      "chromosome": "12",
+      "maplocation": "12p12.1",
+      "otheraliases": "C-K-RAS, CFC2, K-RAS2A, K-RAS2B, K-RAS4A, K-RAS4B, ...",
+      "summary": "This gene encodes a protein that is a member of the small GTPase superfamily... somatic mutations in KRAS are found at high frequency in colorectal cancer...",
+      "nomenclaturesymbol": "KRAS",
+      "geneticsource": "genomic"
+    }
+  }
+}
+```
+
+### Key fields for CORA
+- **Summary:** Often mentions CRC explicitly (e.g., "somatic mutations in KRAS are found at high frequency in colorectal cancer")
+- **OtherAliases:** Alternative names for cross-referencing
+- **GeneticSource:** genomic vs mitochondrial
+- **MapLocation:** Chromosomal position for co-deletion/amplification context
+
+### Verification Test -- VERIFY
+
+```bash
+# Should return JSON with Gene ID 3845 for KRAS
+curl -sk "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=gene&term=KRAS+AND+human%5Borgn%5D&retmode=json"
+```
+
+---
+
+## 8. ClinVar (SCOUT-DATA -- pathogenic variants)
+
+SCOUT-DATA queries ClinVar for pathogenic and likely pathogenic variants, oncogenicity classifications, and clinical significance data.
+
+### Base URL
+E-utilities with `db=clinvar`, plus `elink.fcgi` for cross-database linking from Gene ID.
+
+### Rate Limits
+Same as PubMed E-utilities: 3 req/s without key, 10 req/s with key.
+
+### Authentication
+None required. Optional NCBI API key for higher rate limit.
+
+### Cross-database link from Gene ID (preferred)
+
+```bash
+# Get ClinVar variant IDs linked to KRAS (Gene ID 3845)
+curl -sk "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/elink.fcgi?dbfrom=gene&db=clinvar&id=3845&retmode=json"
+```
+
+**Note:** This is more precise than free-text search. Returns ClinVar IDs for variants associated with the gene.
+
+### Get variant summaries
+
+```bash
+# Get summary for ClinVar variant IDs
+curl -sk "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=clinvar&id=37569,37570&retmode=json"
+```
+
+**Response snippet:**
+```json
+{
+  "result": {
+    "37569": {
+      "uid": "37569",
+      "title": "NM_004985.5(KRAS):c.35G>T (p.Gly12Val)",
+      "clinical_significance": {
+        "description": "Pathogenic/Likely pathogenic"
+      },
+      "variation_set": [{"variation_name": "..."}],
+      "trait_set": [{"trait_name": "Colorectal cancer"}]
+    }
+  }
+}
+```
+
+### Direct search (alternative)
+
+```bash
+# Search ClinVar directly for KRAS + CRC variants
+curl -sk "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=clinvar&term=KRAS+AND+colorectal+cancer&retmode=json"
+```
+
+**Note:** Less precise than elink -- returns variants mentioning the gene in any context. Prefer elink from Gene ID.
+
+### Key fields for CORA
+- **clinical_significance:** pathogenic, likely pathogenic, uncertain significance, benign
+- **Oncogenicity classification** (newer field)
+- **trait_set:** associated diseases/conditions
+- **Cross-references:** to dbSNP, ClinGen, MedGen
+
+### Verification Test -- VERIFY
+
+```bash
+# Should return JSON with ClinVar results for KRAS + CRC
+curl -sk "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=clinvar&term=KRAS+AND+colorectal+cancer&retmode=json"
+```
+
+---
+
+## 9. ChEMBL REST API (SCOUT-DATA + ANALYST -- drug/compound data)
+
+SCOUT-DATA uses ChEMBL for target resolution, approved drug lookups, and potent compound searches. ANALYST uses it for compound property characterization.
+
+### Base URL
+`https://www.ebi.ac.uk/chembl/api/data`
+
+### Rate Limits
+~12 requests/second soft limit. No authentication required. Free.
+
+### Authentication
+None required.
+
+### Resolve gene to ChEMBL target
+
+```bash
+# Search for KRAS target in ChEMBL
+curl -sk "https://www.ebi.ac.uk/chembl/api/data/target/search.json?q=KRAS&limit=10"
+```
+
+**Note:** Filter response by `target_type="SINGLE PROTEIN"` and `organism="Homo sapiens"` to get the correct target.
+
+**Parameters:**
+| Parameter | Value | Purpose |
+|-----------|-------|---------|
+| `q` | Search term | Gene name or target name |
+| `limit` | `10` | Max results to return |
+| `format` | `.json` (in URL) | Return JSON |
+
+**Response snippet:**
+```json
+{
+  "targets": [
+    {
+      "target_chembl_id": "CHEMBL2189121",
+      "target_type": "SINGLE PROTEIN",
+      "organism": "Homo sapiens",
+      "pref_name": "GTPase KRas",
+      "target_components": [{"accession": "P01116"}]
+    }
+  ]
+}
+```
+
+**Key ID for KRAS:** CHEMBL2189121
+
+### Get approved drugs / mechanisms of action
+
+```bash
+# Get mechanisms of action for KRAS target
+curl -sk "https://www.ebi.ac.uk/chembl/api/data/mechanism.json?target_chembl_id=CHEMBL2189121&limit=20"
+```
+
+**Response snippet:**
+```json
+{
+  "mechanisms": [
+    {
+      "mechanism_of_action": "KRAS G12C inhibitor",
+      "molecule_chembl_id": "CHEMBL5720691",
+      "action_type": "INHIBITOR",
+      "max_phase": 4
+    }
+  ]
+}
+```
+
+### Get potent compounds (sub-micromolar)
+
+```bash
+# Get bioactivities with pChEMBL >= 6 (IC50/Ki/Kd <= 1 micromolar)
+curl -sk "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL2189121&pchembl_value__gte=6&limit=20"
+```
+
+**Note:** `pchembl_value >= 6` means IC50/Ki/Kd <= 1 micromolar. Higher pchembl = more potent.
+
+**Response snippet:**
+```json
+{
+  "activities": [
+    {
+      "molecule_chembl_id": "CHEMBL5720691",
+      "pchembl_value": 7.2,
+      "standard_type": "IC50",
+      "standard_value": "63.0",
+      "standard_units": "nM"
+    }
+  ]
+}
+```
+
+### Get compound properties
+
+```bash
+# Get molecular properties for sotorasib (CHEMBL5720691)
+curl -sk "https://www.ebi.ac.uk/chembl/api/data/molecule/CHEMBL5720691.json"
+```
+
+**Response snippet (molecule_properties):**
+```json
+{
+  "molecule_properties": {
+    "full_mwt": "560.65",
+    "alogp": "2.67",
+    "psa": "96.74",
+    "hba": 6,
+    "hbd": 1,
+    "num_ro5_violations": 1,
+    "qed_weighted": "0.46",
+    "max_phase": 4
+  }
+}
+```
+
+**Note:** CHEMBL5720691 = sotorasib (Lumakras), first approved KRAS G12C inhibitor.
+
+### Batch Pattern for SCOUT-DATA
+
+```
+1. Resolve gene to ChEMBL target ID via /target/search
+2. Filter: SINGLE PROTEIN, Homo sapiens
+3. Get mechanisms: /mechanism.json?target_chembl_id={ID}
+4. Get potent compounds: /activity.json?target_chembl_id={ID}&pchembl_value__gte=6
+5. Return: approved drugs list, potent compound count, max clinical phase
+```
+
+### Key CRC-Relevant Data Points
+- **KRAS** (CHEMBL2189121): 16,720+ bioactivities, sotorasib + adagrasib approved (Phase 4)
+- **BRAF** (CHEMBL5145): vemurafenib, dabrafenib, encorafenib
+- **EGFR** (CHEMBL203): cetuximab, panitumumab, erlotinib
+
+### Verification Test -- VERIFY
+
+```bash
+# Should return JSON with KRAS target info
+curl -sk "https://www.ebi.ac.uk/chembl/api/data/target/search.json?q=KRAS&limit=3"
+```
+
+---
+
+## 10. UniProt REST API (ANALYST -- protein characterization)
+
+ANALYST uses UniProt for protein function, subcellular location, domain structure, disease associations, known variants, and PDB structure links.
+
+### Base URL
+`https://rest.uniprot.org`
+
+### Rate Limits
+~1 request/second courtesy limit. No authentication required.
+
+### Authentication
+None required.
+
+### Search for protein by gene name
+
+```bash
+# Search for reviewed (Swiss-Prot) KRAS entry in human
+curl -sk "https://rest.uniprot.org/uniprotkb/search?query=gene_exact:KRAS+AND+organism_id:9606+AND+reviewed:true&format=json&size=1"
+```
+
+**Note:** Always use `reviewed:true` to get Swiss-Prot (curated) entries, not TrEMBL (unreviewed).
+
+**Parameters:**
+| Parameter | Value | Purpose |
+|-----------|-------|---------|
+| `query` | UniProt query syntax | Gene name + organism + review status |
+| `format` | `json` | Return JSON |
+| `size` | `1` | Max results to return |
+| `fields` | comma-separated field list | Limit response to specific fields |
+
+**Response snippet:**
+```json
+{
+  "results": [
+    {
+      "primaryAccession": "P01116",
+      "proteinDescription": {
+        "recommendedName": {"fullName": {"value": "GTPase KRas"}}
+      },
+      "genes": [{"geneName": {"value": "KRAS"}}],
+      "organism": {"scientificName": "Homo sapiens", "taxonId": 9606}
+    }
+  ]
+}
+```
+
+### Get full protein entry
+
+```bash
+# Get full UniProt entry for KRAS (P01116)
+curl -sk "https://rest.uniprot.org/uniprotkb/P01116.json"
+```
+
+**Key fields to extract:**
+- `proteinDescription.recommendedName` -- protein name
+- `comments` -- function, subcellular location, disease, catalytic activity, interaction
+- `features` -- domains, variants, active sites, binding sites
+- `uniProtKBCrossReferences` -- PDB, Pfam, OMIM links
+- `sequence` -- length, molecular weight
+
+### Get specific fields only
+
+```bash
+# Get only selected fields for KRAS
+curl -sk "https://rest.uniprot.org/uniprotkb/P01116.json?fields=accession,gene_names,protein_name,ft_domain,ft_variant,cc_disease,cc_function,cc_subcellular_location,xref_pdb"
+```
+
+### Key CRC Proteins
+| Gene | Accession | Description | Size |
+|------|-----------|-------------|------|
+| KRAS | P01116 | GTPase, membrane-bound | 189 aa |
+| APC | P25054 | Wnt pathway tumour suppressor | 2843 aa |
+| TP53 | P04637 | Tumour suppressor | 393 aa |
+| BRAF | P15056 | Serine/threonine kinase | 766 aa |
+
+### Verification Test -- VERIFY
+
+```bash
+# Should return JSON with KRAS protein entry
+curl -sk "https://rest.uniprot.org/uniprotkb/search?query=gene_exact:KRAS+AND+organism_id:9606+AND+reviewed:true&format=json&size=1"
+```
+
+---
+
+## 11. GDC/TCGA API (CORA + DEVIL -- patient genomic data)
+
+CORA uses GDC for patient-level mutation frequencies and clinical data. DEVIL uses it for **Challenge 6 (Patient Relevance)**. GDC hosts TCGA, TARGET, and other NCI genomic datasets.
+
+### Base URL
+`https://api.gdc.cancer.gov`
+
+### Rate Limits
+No documented limits. No authentication required for open-access data.
+
+### Authentication
+None for open-access data. Controlled-access data requires dbGaP authorization (not needed for CORA).
+
+### Search for CRC cases
+
+```bash
+# Get cases from TCGA colon + rectal adenocarcinoma projects
+curl -sk "https://api.gdc.cancer.gov/cases?filters=%7B%22op%22%3A%22and%22%2C%22content%22%3A%5B%7B%22op%22%3A%22in%22%2C%22content%22%3A%7B%22field%22%3A%22cases.project.project_id%22%2C%22value%22%3A%5B%22TCGA-COAD%22%2C%22TCGA-READ%22%5D%7D%7D%5D%7D&size=5&format=json"
+```
+
+**Note:** TCGA-COAD = colon adenocarcinoma, TCGA-READ = rectal adenocarcinoma.
+
+**Response snippet:**
+```json
+{
+  "data": {
+    "hits": [
+      {
+        "case_id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+        "project": {"project_id": "TCGA-COAD"},
+        "demographic": {"gender": "male", "race": "white"}
+      }
+    ],
+    "pagination": {"count": 5, "total": 630}
+  }
+}
+```
+
+### Get mutation frequency for a gene
+
+```bash
+# Top 50 most mutated genes in TCGA-COAD
+curl -sk "https://api.gdc.cancer.gov/analysis/top_mutated_genes_by_project?filters=%7B%22op%22%3A%22%3D%22%2C%22content%22%3A%7B%22field%22%3A%22cases.project.project_id%22%2C%22value%22%3A%22TCGA-COAD%22%7D%7D&size=50&format=json"
+```
+
+Shows top 50 most mutated genes in TCGA-COAD with mutation counts and frequencies.
+
+### Get simple somatic mutations for a gene
+
+```bash
+# Get specific KRAS mutations with amino acid changes
+curl -sk "https://api.gdc.cancer.gov/ssms?filters=%7B%22op%22%3A%22and%22%2C%22content%22%3A%5B%7B%22op%22%3A%22in%22%2C%22content%22%3A%7B%22field%22%3A%22consequence.transcript.gene.symbol%22%2C%22value%22%3A%5B%22KRAS%22%5D%7D%7D%5D%7D&size=20&format=json&fields=genomic_dna_change,consequence.transcript.aa_change,consequence.transcript.consequence_type"
+```
+
+Returns specific mutations with amino acid changes and consequence types.
+
+### CRC-Specific Project IDs
+
+| Project | Description | Cases |
+|---------|-------------|-------|
+| TCGA-COAD | Colon Adenocarcinoma | ~460 |
+| TCGA-READ | Rectum Adenocarcinoma | ~170 |
+| Combined | CRC (both) | ~630 |
+
+### Key CRC Mutation Frequencies (from TCGA)
+
+- **APC:** ~80% of CRC cases
+- **TP53:** ~60%
+- **KRAS:** ~45%
+- **PIK3CA:** ~20%
+- **BRAF:** ~10% (V600E)
+
+### Query Pattern for CORA/DEVIL
+
+```
+1. Get case count for CRC projects (TCGA-COAD + TCGA-READ)
+2. Query top mutated genes to verify known frequencies
+3. For specific target: get SSMs with amino acid changes
+4. Cross-reference mutation frequency with scoring rubric (Dimension 2: CRC Founding Mutation Context)
+```
+
+### Additional: Downloadable Mutation Files
+
+For bulk analysis, GDC provides MAF files via the Data Portal. These contain all somatic mutations per project. Access via: https://portal.gdc.cancer.gov/
+
+### Verification Test -- VERIFY
+
+```bash
+# Should return 200 with API status info
+curl -sk -o /dev/null -w "%{http_code}" "https://api.gdc.cancer.gov/status"
+```
+
+---
+
+## 12. DepMap Portal API (DEVIL -- cell line dependencies)
+
+DEVIL uses DepMap for cell line dependency data (CERES/Chronos scores) to validate or challenge target hypotheses. DepMap provides genome-wide CRISPR screen results across ~1,000 cancer cell lines.
+
+### Base URL
+`https://depmap.org/portal/api`
+
+### Rate Limits
+No documented limits. No authentication required.
+
+### Authentication
+None required. Public API.
+
+### Download dependency data
+
+Note: DepMap primarily uses downloadable datasets rather than a REST API for detailed queries.
+Downloads page: https://depmap.org/portal/download/all/
+Key files:
+- **CRISPRGeneEffect.csv** — Chronos dependency scores per gene per cell line
+- **Model.csv** — Cell line metadata (lineage, primary disease, subtype)
+
+### API endpoints for quick lookups
+
+```bash
+# Search for CRISPR dependency datasets
+curl -sk "https://depmap.org/portal/api/v1/dataset/search?query=CRISPRGeneEffect"
+```
+
+Returns dataset IDs for programmatic access.
+
+### CRC Cell Lines in DepMap (Bowel lineage)
+
+| Cell Line | KRAS | BRAF | MSI Status | DepMap ID |
+|-----------|------|------|------------|-----------|
+| SW480 | G12V | WT | MSS | ACH-000957 |
+| HT29 | WT | V600E | MSS | ACH-000552 |
+| HCT116 | G13D | WT | MSI-H | ACH-000971 |
+| LoVo | G13D | WT | MSI-H | ACH-000634 |
+| DLD-1 | G13D | WT | MSI-H | ACH-000311 |
+| SW620 | G12V | WT | MSS | ACH-000956 |
+| Caco-2 | WT | WT | MSS | ACH-000233 |
+| LS174T | G12D | WT | MSI-H | ACH-000580 |
+
+Total Bowel lineage: ~99 cell line models.
+
+### Dependency Score Interpretation
+
+- Chronos score < -0.5: likely essential/dependent
+- Chronos score < -1.0: strongly essential
+- Compare CRC lines vs non-CRC lines: CRC-selective dependency if score < -0.5 in >= 70% CRC lines AND > -0.3 in >= 80% non-CRC lines.
+
+### Query Pattern for DEVIL
+
+1. Download or query CRISPRGeneEffect for target gene
+2. Filter to Bowel lineage cell lines
+3. Check: is dependency driven by only 1-2 outlier lines? (Challenge 1)
+4. Check: is dependency present in both MSS and MSI-H CRC lines? (Challenge 5)
+5. Compare to non-CRC lines for selectivity assessment
+
+### Verification Test -- VERIFY
+
+```bash
+# Should return 200 with dataset search results
+curl -sk -o /dev/null -w "%{http_code}" "https://depmap.org/portal/api/v1/dataset/search?query=CRISPR"
+```
+
+---
+
+## 13. cBioPortal REST API (ANALYST -- CRC genomic profiles)
+
+ANALYST uses cBioPortal for mutation frequencies, expression z-scores, CNA data, and cross-study comparisons. cBioPortal provides pre-computed genomic analyses across ~400+ cancer studies.
+
+### Base URL
+`https://www.cbioportal.org/api`
+
+### Rate Limits
+No explicit rate limits. No authentication required. Use client-side throttling (~1-2 req/sec).
+
+### Authentication
+None required for public data.
+
+### CRITICAL: cBioPortal Uses POST /fetch Endpoints
+cBioPortal GET endpoints paginate silently (default pageSize varies, sometimes returns only 1 record). ALWAYS use POST `/fetch` endpoints for reliable data retrieval.
+
+### CRC Study IDs (Tier 1 — Primary datasets)
+
+| Study ID | Name | Samples |
+|----------|------|---------|
+| `coadread_tcga_pan_can_atlas_2018` | CRC TCGA PanCancer Atlas | 534 |
+| `crc_msk_2017` | Metastatic CRC (MSK) | ~1000+ |
+| `coadread_dfci_2016` | CRC (DFCI) | ~600+ |
+| `coadread_genentech` | CRC (Genentech) | ~70+ |
+
+### Pattern 1: Gene Mutation Landscape
+```bash
+curl -sk -X POST "https://www.cbioportal.org/api/mutations/fetch?projection=DETAILED" \
+  -H "Content-Type: application/json" \
+  -d '{"entrezGeneIds": [3845], "molecularProfileIds": ["coadread_tcga_pan_can_atlas_2018_mutations"]}'
+```
+Returns: Individual mutation records with proteinChange, mutationType, sampleId.
+KRAS result: 223 mutations across 218 samples (40.8% of 534).
+
+### Pattern 2: Cross-Study Comparison (single call)
+```bash
+curl -sk -X POST "https://www.cbioportal.org/api/mutations/fetch" \
+  -H "Content-Type: application/json" \
+  -d '{"entrezGeneIds": [3845], "molecularProfileIds": ["coadread_tcga_pan_can_atlas_2018_mutations", "crc_msk_2017_mutations", "coadread_dfci_2016_mutations"]}'
+```
+Returns: Mutations across all studies. KRAS total: 942 mutations across 923 CRC samples.
+
+### Pattern 3: Top Mutated Genes
+```bash
+curl -sk -X POST "https://www.cbioportal.org/api/mutated-genes/fetch" \
+  -H "Content-Type: application/json" \
+  -d '{"studyIds": ["coadread_tcga_pan_can_atlas_2018"]}'
+```
+Returns: Gene-level alteration frequencies. Top CRC: APC 72.5%, TP53 58.8%, KRAS 40.8%.
+
+### Pattern 4: Expression Z-Scores
+```bash
+curl -sk -X POST "https://www.cbioportal.org/api/molecular-profiles/coadread_tcga_pan_can_atlas_2018_rna_seq_v2_mrna_median_Zscores/molecular-data/fetch" \
+  -H "Content-Type: application/json" \
+  -d '{"entrezGeneIds": [3845, 673, 5894], "sampleListId": "coadread_tcga_pan_can_atlas_2018_all"}'
+```
+Returns: Per-sample z-scores for multiple genes.
+
+### Pattern 5: Hotspot Counts (Pan-Cancer)
+```bash
+curl -sk -X POST "https://www.cbioportal.org/api/mutation-counts-by-position/fetch" \
+  -H "Content-Type: application/json" \
+  -d '[{"entrezGeneId": 3845, "proteinPosStart": 12, "proteinPosEnd": 12}]'
+```
+Returns: Pan-cancer mutation count at position. KRAS G12: 35,735 mutations.
+
+### Entrez Gene ID Mapping (required for most endpoints)
+| Gene | Entrez ID |
+|------|-----------|
+| KRAS | 3845 |
+| BRAF | 673 |
+| TP53 | 7157 |
+| APC | 324 |
+| PIK3CA | 5290 |
+| EGFR | 1956 |
+| SMAD4 | 4089 |
+| ERBB2 | 2064 |
+
+Use cBioPortal POST `/api/genes/fetch` with Hugo symbols to resolve IDs dynamically.
+
+### cBioPortal Gotchas
+1. GET endpoints paginate silently — always use POST /fetch
+2. Molecular profile IDs follow pattern: {studyId}_{datatype} (e.g., _mutations, _gistic, _rna_seq_v2_mrna_median_Zscores)
+3. mutation-counts-by-position is pan-cancer only — cannot filter by study
+4. Co-expression returns Entrez IDs not gene symbols — needs second call to resolve
+
+### Verification Test -- VERIFY
+
+```bash
+curl -sk -o /dev/null -w "%{http_code}" "https://www.cbioportal.org/api/studies?keyword=colorectal&projection=SUMMARY"
+```
+
+---
+
+## 14. Open Targets Platform GraphQL API (ANALYST -- target-disease associations)
+
+ANALYST uses Open Targets for pre-computed target-disease association scores, druggability/tractability assessment, known drugs, and safety liabilities. Open Targets aggregates 20 datasources across 7 data types into a single scored API. This is the highest-value single integration — one query replaces 5-10 separate API calls.
+
+### Base URL
+`https://api.platform.opentargets.org/api/v4/graphql`
+
+### Rate Limits
+No explicit rate limits. No authentication required. Response time ~100-200ms.
+
+### Authentication
+None required. Completely open.
+
+### Open Targets CRC Disease IDs (EFO/MONDO)
+| ID | Name | Associated Targets | Use |
+|------|------|------|------|
+| MONDO_0005575 | colorectal cancer | 14,396 | Primary — broadest |
+| EFO_0000365 | colorectal adenocarcinoma | 6,932 | When histological specificity needed |
+| EFO_1001480 | metastatic colorectal cancer | -- | Drug filtering |
+
+### Template 1: Search / ID Resolution
+```bash
+curl -sk -X POST "https://api.platform.opentargets.org/api/v4/graphql" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "{ search(queryString: \"KRAS\", entityNames: [\"target\"]) { total hits { id entity object { ... on Target { id approvedSymbol approvedName } } } } }"}'
+```
+Returns: Ensembl gene ID mapping. KRAS = ENSG00000133703.
+
+### Template 2: Top CRC-Associated Targets
+```bash
+curl -sk -X POST "https://api.platform.opentargets.org/api/v4/graphql" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "{ disease(efoId: \"MONDO_0005575\") { id name associatedTargets(page: {size: 20, index: 0}) { count rows { target { id approvedSymbol } score datatypeScores { id score } } } } }"}'
+```
+Returns: Top CRC targets ranked by overall score. Top: MSH2 (0.925), MSH6 (0.916), MLH1 (0.915), APC (0.860), KRAS (0.810).
+
+### Template 3: Tractability / Druggability Assessment
+```bash
+curl -sk -X POST "https://api.platform.opentargets.org/api/v4/graphql" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "{ target(ensemblId: \"ENSG00000133703\") { id approvedSymbol tractability { label modality value } } }"}'
+```
+Returns: Boolean flags across 4 modalities (Small Molecule, Antibody, PROTAC, Other Clinical). KRAS: SM approved drug=true, PROTAC literature=true.
+
+### Template 4: Known Drugs
+```bash
+curl -sk -X POST "https://api.platform.opentargets.org/api/v4/graphql" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "{ target(ensemblId: \"ENSG00000133703\") { knownDrugs { count rows { drug { id name drugType maximumClinicalTrialPhase } mechanismOfAction disease { id name } } } } }"}'
+```
+Returns: All drugs for target. KRAS: sotorasib (Phase 4), adagrasib (Phase 4).
+
+### Template 5: Safety Liabilities
+```bash
+curl -sk -X POST "https://api.platform.opentargets.org/api/v4/graphql" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "{ target(ensemblId: \"ENSG00000133703\") { safetyLiabilities { event datasource literature url studies { description type } } } }"}'
+```
+
+### Template 6: Combo Query (tractability + safety + drugs in one call)
+```bash
+curl -sk -X POST "https://api.platform.opentargets.org/api/v4/graphql" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "{ target(ensemblId: \"ENSG00000133703\") { id approvedSymbol approvedName biotype tractability { label modality value } safetyLiabilities { event datasource literature } knownDrugs { count rows { drug { id name drugType maximumClinicalTrialPhase } mechanismOfAction disease { id name } } } } }"}'
+```
+Single query returns tractability + safety + drugs. Very efficient.
+
+### Open Targets Association Scoring Methodology
+- Overall score (0.0-1.0): harmonic sum of datatype scores
+- 7 datatypes: genetic_association, somatic_mutation, known_drug, affected_pathway, literature, rna_expression, animal_model
+- Score >= 0.8 = very strong multi-evidence; 0.5-0.7 = moderate; < 0.3 = weak/single-source
+
+### Key Ensembl Gene IDs for CRC
+| Gene | Ensembl ID |
+|------|-----------|
+| KRAS | ENSG00000133703 |
+| BRAF | ENSG00000157764 |
+| TP53 | ENSG00000141510 |
+| APC | ENSG00000134982 |
+| PIK3CA | ENSG00000121879 |
+| EGFR | ENSG00000146648 |
+| SMAD4 | ENSG00000141646 |
+
+### Template Approach for ANALYST
+Pre-build 6 Open Targets GraphQL query templates with {TARGET_ID} and {DISEASE_ID} placeholders. ANALYST (MiniMax-01) fills in IDs resolved via the Open Targets search endpoint, rather than writing GraphQL from scratch.
+
+### Verification Test -- VERIFY
+```bash
+curl -sk -X POST "https://api.platform.opentargets.org/api/v4/graphql" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "{ meta { name version } }"}' -o /dev/null -w "%{http_code}"
+```
+
+---
+
+## 15. Human Protein Atlas (DEVIL -- protein-level expression validation)
+
+DEVIL uses HPA for IHC-based protein expression validation (Challenge 7). HPA provides immunohistochemistry staining data across normal and cancer tissues, complementing GTEx mRNA data with actual protein levels.
+
+### Base URLs
+- JSON: `https://www.proteinatlas.org/{ENSEMBL_ID}.json`
+- XML (for IHC cell-type detail): `https://www.proteinatlas.org/{ENSEMBL_ID}.xml`
+
+### Rate Limits
+No documented limits. ~1 req/sec courtesy. No authentication required.
+
+### Authentication
+None required.
+
+### Get protein expression data (JSON)
+```bash
+curl -sk "https://www.proteinatlas.org/ENSG00000133703.json"
+```
+Returns: Full protein atlas entry with tissue expression, antibody info, subcellular location, RNA expression.
+
+Key fields:
+- `Tissue expression` — IHC staining levels per tissue (not detected, low, medium, high)
+- `Antibody` — antibody ID, reliability score (Approved > Supported > Uncertain)
+- `RNA tissue specificity` — tissue classification
+- `Subcellular location` — confirmed localizations
+
+### Get IHC cell-type detail (XML)
+```bash
+curl -sk "https://www.proteinatlas.org/ENSG00000133703.xml"
+```
+The XML provides finer-grained IHC data including:
+- Staining per cell type within a tissue (e.g., glandular cells vs stromal cells in colon)
+- Cancer tissue IHC (separate sections for tumor vs normal)
+- Antibody validation details
+
+### CRC-Relevant Tissues to Check
+| Tissue | IHC Section | Why |
+|--------|-------------|-----|
+| Colon | Normal tissue | Baseline protein expression |
+| Colorectal cancer | Cancer tissue | Tumor-specific expression |
+| Liver | Normal tissue | Hepatotoxicity risk |
+| Bone marrow | Normal tissue | Myelosuppression risk |
+
+### Interpretation for DEVIL
+- IHC "high" or "medium" in colon tumor + antibody "Approved" = protein confirmed expressed
+- IHC "low" or "not detected" in tumor despite high GTEx mRNA = potential post-transcriptional regulation, flag discrepancy
+- Antibody reliability "Uncertain" = data unreliable, treat as missing
+
+### Antibody Reliability Hierarchy
+1. **Enhanced** — validated with orthogonal methods
+2. **Supported** — consistent with RNA expression data
+3. **Approved** — standard validation passed
+4. **Uncertain** — limited or contradictory validation
+
+### Verification Test -- VERIFY
+```bash
+curl -sk -o /dev/null -w "%{http_code}" "https://www.proteinatlas.org/ENSG00000133703.json"
+```
+
+---
+
+## 16. STRING Database API (DEVIL -- protein interaction networks)
+
+DEVIL uses STRING for pathway redundancy and compensatory network analysis (Challenge 8). STRING provides protein-protein interaction confidence scores and functional enrichment data.
+
+### Base URL
+`https://string-db.org/api`
+
+### Rate Limits
+~1 req/sec courtesy limit. No authentication required.
+
+### Authentication
+None required.
+
+### Get interaction partners
+```bash
+curl -sk "https://string-db.org/api/json/interaction_partners?identifiers=KRAS&species=9606&required_score=700&limit=20"
+```
+Parameters:
+- `identifiers`: gene name(s) — STRING resolves to protein IDs
+- `species`: 9606 = Homo sapiens
+- `required_score`: minimum confidence (0-1000). 700 = high confidence, 900 = highest
+- `limit`: max partners to return
+
+Returns: Array of interaction objects with:
+- `preferredName_A`, `preferredName_B`: gene symbols
+- `score`: combined confidence score (0-1000)
+- `nscore`, `fscore`, `pscore`, `ascore`, `escore`, `dscore`, `tscore`: individual evidence scores (neighborhood, fusion, phylogenetic, text-mining, experimental, database, coexpression)
+
+### Get functional enrichment
+```bash
+curl -sk "https://string-db.org/api/json/enrichment?identifiers=KRAS&species=9606"
+```
+Returns: Enriched GO terms, KEGG pathways, Reactome pathways for the query gene and its network.
+Key fields: `term`, `description`, `category` (Process, Component, Function, KEGG, Reactome), `p_value`, `fdr`.
+
+### Get network image (optional, for dossiers)
+```bash
+curl -sk "https://string-db.org/api/image/network?identifiers=KRAS%0dBRAF%0dRAF1&species=9606" -o network.png
+```
+
+### Interpretation for DEVIL Challenge 8
+- Partners with score > 900 sharing same enzymatic function = HIGH redundancy risk
+- Partners with score 700-900 in same pathway = MODERATE redundancy risk
+- If high-confidence partners are also expressed in CRC (check via GTEx/HPA), the compensation is likely active in tumors
+- Example: BRAF inhibition → RAF1 compensation. STRING shows BRAF-RAF1 score > 900.
+
+### Verification Test -- VERIFY
+```bash
+curl -sk -o /dev/null -w "%{http_code}" "https://string-db.org/api/json/interaction_partners?identifiers=KRAS&species=9606&limit=3"
+```
+
+---
+
+## 17. Quick Connectivity Test (All 16 APIs) -- VERIFY
+
+Run all sixteen tests after server setup to confirm API access:
+
+```bash
+echo "=== 1. PubMed ESearch ==="
 curl -sk -o /dev/null -w "%{http_code}" "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=1&term=colorectal+cancer"
 
-echo -e "\n=== PMC OA Service ==="
+echo -e "\n=== 2. PMC OA Service ==="
 curl -sk -o /dev/null -w "%{http_code}" "https://www.ncbi.nlm.nih.gov/pmc/utils/oa/oa.fcgi?id=PMC5334499"
 
-echo -e "\n=== Europe PMC ==="
+echo -e "\n=== 3. Europe PMC ==="
 curl -sk -o /dev/null -w "%{http_code}" "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=colorectal+cancer&format=json&pageSize=1"
 
-echo -e "\n=== Semantic Scholar ==="
+echo -e "\n=== 4. Semantic Scholar ==="
 curl -sk -o /dev/null -w "%{http_code}" "https://api.semanticscholar.org/graph/v1/paper/search?query=colorectal+cancer&limit=1"
 
-echo -e "\n=== GTEx Portal ==="
+echo -e "\n=== 5. GTEx Portal ==="
 curl -sk -o /dev/null -w "%{http_code}" "https://gtexportal.org/api/v2/expression/medianGeneExpression?gencodeId=ENSG00000133703.14&tissueSiteDetailId=Colon_Sigmoid&datasetId=gtex_v10"
+
+echo -e "\n=== 6. PubChem (E-utilities) ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pcassay&term=KRAS+AND+colorectal&retmode=json"
+
+echo -e "\n=== 7. NCBI Gene ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=gene&term=KRAS+AND+human%5Borgn%5D&retmode=json"
+
+echo -e "\n=== 8. ClinVar ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=clinvar&term=KRAS+AND+colorectal+cancer&retmode=json"
+
+echo -e "\n=== 9. ChEMBL ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://www.ebi.ac.uk/chembl/api/data/target/search.json?q=KRAS&limit=1"
+
+echo -e "\n=== 10. UniProt ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://rest.uniprot.org/uniprotkb/search?query=gene_exact:KRAS+AND+organism_id:9606+AND+reviewed:true&format=json&size=1"
+
+echo -e "\n=== 11. GDC/TCGA ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://api.gdc.cancer.gov/status"
+
+echo -e "\n=== 12. DepMap ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://depmap.org/portal/api/v1/dataset/search?query=CRISPR"
+
+echo -e "\n=== 13. cBioPortal ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://www.cbioportal.org/api/studies?keyword=colorectal&projection=SUMMARY"
+
+echo -e "\n=== 14. Open Targets ==="
+curl -sk -X POST -o /dev/null -w "%{http_code}" "https://api.platform.opentargets.org/api/v4/graphql" -H "Content-Type: application/json" -d '{"query": "{ meta { name version } }"}'
+
+echo -e "\n=== 15. Human Protein Atlas ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://www.proteinatlas.org/ENSG00000133703.json"
+
+echo -e "\n=== 16. STRING ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://string-db.org/api/json/interaction_partners?identifiers=KRAS&species=9606&limit=3"
 
 # Expected: all return 200
 ```

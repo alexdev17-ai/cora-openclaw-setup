@@ -43,9 +43,34 @@
         }
       },
       {
-        "id": "scout",
-        "name": "SCOUT",
-        "workspace": "~/.openclaw/workspace-scout",
+        "id": "scout-lit",
+        "name": "SCOUT-LIT",
+        "workspace": "~/.openclaw/workspace-scout-lit",
+        "model": {
+          "primary": "openrouter/google/gemini-2.5-flash"
+        },
+        "sandbox": {
+          "mode": "off",
+          "scope": "agent"
+        },
+        "tools": {
+          "allow": [
+            "read",
+            "exec",
+            "web_search",
+            "sessions_send"
+          ],
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch"
+          ]
+        }
+      },
+      {
+        "id": "scout-data",
+        "name": "SCOUT-DATA",
+        "workspace": "~/.openclaw/workspace-scout-data",
         "model": {
           "primary": "openrouter/google/gemini-2.5-flash"
         },
@@ -152,7 +177,8 @@
       "enabled": true,
       "allow": [
         "cora",
-        "scout",
+        "scout-lit",
+        "scout-data",
         "analyst",
         "devil",
         "patent"
