@@ -8,21 +8,35 @@ OpenClaw cron jobs are registered via CLI (NOT config file). Each job runs in an
 
 ## 4-Tier Scheduler
 
-### Tier 1: Daily Abstract Sweep (SCOUT) -- AUTO
+### Tier 1: Daily Abstract Sweep (SCOUT-LIT) -- AUTO
 
 ```bash
 openclaw cron add \
   --name "daily-abstract-sweep" \
-  --description "SCOUT: Daily literature triage across all sources" \
+  --description "SCOUT-LIT: Daily literature triage across all sources" \
   --cron "0 3 * * *" \
   --tz "UTC" \
   --session "isolated" \
-  --agentId "scout" \
+  --agentId "scout-lit" \
   --message "Run today's abstract sweep. Query all PubMed groups in rotation. For each abstract, score 1-10 for CRC target discovery relevance. Queue >= 6 for ANALYST deep read. Flag >= 8 as PRIORITY. Update processed-papers.md. Send summary to CORA via sessions_send." \
   --timeout-seconds 600 \
   --announce \
   --channel telegram \
   --to "REPLACE_ME_TELEGRAM_CHAT_ID"
+```
+
+### Tier 1b: Weekly Structured Data Refresh (SCOUT-DATA) -- AUTO
+
+```bash
+openclaw cron add \
+  --name "weekly-data-refresh" \
+  --description "SCOUT-DATA: Weekly structured DB refresh on Tier 1/2 targets" \
+  --cron "0 4 * * 3" \
+  --tz "UTC" \
+  --session "isolated" \
+  --agentId "scout-data" \
+  --message "Run structured database refresh on all Tier 1 and Tier 2 targets in target-registry.md. For each target: query ChEMBL for new compounds, ClinVar for new variants, OpenAlex for citation momentum, cBioPortal for updated frequencies. Send updated profiles to CORA via sessions_send." \
+  --timeout-seconds 900
 ```
 
 ### Tier 2: Deep Read Queue (ANALYST) -- AUTO
@@ -112,7 +126,7 @@ openclaw cron add \
   --tz "UTC" \
   --session "isolated" \
   --agentId "patent" \
-  --message "Run weekly patent and clinical trial sweep. Query Lens.org for new CRC patents. Query clinicaltrials.gov for new CRC programs. Check for overlap with CORA's target registry. Send structured report to CORA via sessions_send." \
+  --message "Run weekly patent and clinical trial sweep. Use exec+curl to query ClinicalTrials.gov API v2 for new CRC Phase I/II programs. Use web_search to search Google Patents for new CRC patent filings. Check for overlap with CORA's target registry. Send structured report to CORA via sessions_send." \
   --timeout-seconds 600
 ```
 

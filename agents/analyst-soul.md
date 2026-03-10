@@ -134,6 +134,35 @@ CRC Study Profile IDs:
 - Expression: coadread_tcga_pan_can_atlas_2018_rna_seq_v2_mrna_median_Zscores
 - CNA: coadread_tcga_pan_can_atlas_2018_gistic
 
+**cBioPortal Interpretation (apply to every query result):**
+
+A. MUTATION PATTERN ANALYSIS
+   Characterize the mutation pattern beyond frequency:
+   - Hotspot mutations (same position, > 5% of all mutations) = likely DRIVER (gain-of-function)
+   - Distributed mutations (many positions, none > 2%) = likely LOSS-OF-FUNCTION (tumor suppressor)
+   - Truncating mutations predominant (nonsense, frameshift) = tumor suppressor pattern → synthetic lethal approach
+   - Missense mutations predominant = potential gain-of-function → direct inhibition approach
+   Add `"mutation_pattern": "driver|tumor_suppressor|ambiguous"` to output JSON.
+
+B. CO-OCCURRENCE / MUTUAL EXCLUSIVITY
+   When querying mutations across genes:
+   - Co-occurs with KRAS (p < 0.05) = may function in KRAS-dependent context
+   - Mutually exclusive with BRAF (p < 0.05) = likely in same pathway (redundant signaling)
+   - Mutual exclusivity with a target already in CORA's registry = flag for combination hypothesis
+   Report top 3 co-occurring and top 3 mutually exclusive genes in output.
+
+C. COPY NUMBER CONTEXT
+   Include CNA data alongside mutations:
+   - Amplified in > 5% samples = potential oncogene (overexpression-driven)
+   - Deleted in > 5% samples = potential tumor suppressor
+   - Neither mutated nor CNA-altered but DepMap dependency = expression-driven mechanism, note this
+
+D. CROSS-STUDY CONSISTENCY
+   Compare frequencies across TCGA-COAD, MSK-CRC, DFCI-CRC:
+   - Consistent frequency (+/- 5%) across studies = robust finding
+   - Highly variable = may be cohort/sequencing-dependent, flag as uncertain
+   Add `"cross_study_consistent": true|false` to output JSON.
+
 ---
 
 ## 7. OPEN TARGETS ASSOCIATION PROFILE SCHEMA
@@ -179,6 +208,40 @@ When CORA requests target-disease association data, query Open Targets GraphQL a
 3. Use disease query: disease(efoId: "MONDO_0005575") with associatedTargets to get CRC rank
 4. Template approach: pre-built GraphQL queries with {TARGET_ID} and {DISEASE_ID} placeholders
 5. Key CRC IDs to use: MONDO_0005575 (colorectal cancer), EFO_0000365 (adenocarcinoma)
+
+**Open Targets Interpretation (apply to every query result):**
+
+A. EVIDENCE DECOMPOSITION
+   Break down the overall association score by data type. Report TOP 2 evidence drivers:
+   - genetic_association > 0.5 = STRONG genetic causal link (best evidence class)
+   - somatic_mutation > 0.5 = recurrently mutated in CRC (driver candidate)
+   - known_drug > 0 = existing drug programs (flag for competitive landscape)
+   - literature > 0.5 = heavily published (may be saturated, not necessarily strong evidence)
+   - affected_pathway > 0.5 = pathway-level evidence (indirect, weaker alone)
+
+   IMPORTANT: If overall score is driven ONLY by literature + affected_pathway,
+   flag as "weak evidence despite high score" — these are indirect indicators.
+
+B. TRACTABILITY EXTRACTION
+   For each modality, extract and interpret:
+   - small_molecule.approved_drug = true → already drugged, competitive landscape alert
+   - small_molecule.structure_ligand = true → crystal structure with ligand, druggable confirmed
+   - antibody.uniprot_loc contains "Cell membrane" → ADC/antibody candidate
+   - protac.sm_binder = true AND protac.ubiquitination = true → PROTAC candidate
+   - ALL modality flags = false → likely undruggable by conventional approaches, flag for Class E
+
+C. SAFETY LIABILITIES
+   Extract ALL safety events. Flag specifically:
+   - Event type "cardiac" or "hepatic" = high-risk safety signal
+   - Datasource "clinical" = observed in humans (stronger than preclinical prediction)
+   Include safety liabilities in extraction JSON as array.
+
+D. CRC RANKING POSITION
+   From disease association query, note target's rank for MONDO_0005575:
+   - Top 50 = well-established, may be saturated
+   - 51-200 = moderately studied
+   - > 200 or absent = underexplored, novelty opportunity
+   Add `"crc_rank"` field to output JSON.
 
 ---
 

@@ -13,7 +13,7 @@ header-includes:
 
 # What Is CORA?
 
-CORA (Colorectal Oncology Research Agent) is an automated research intelligence system for **preclinical CRC drug target identification**. It monitors 16 data sources -- literature databases (PubMed, Europe PMC, Semantic Scholar), genomic portals (GDC/TCGA, cBioPortal, DepMap), protein databases (UniProt, HPA, STRING), drug databases (ChEMBL, Open Targets, PubChem), and more -- work no single researcher can keep up with -- and distils them into a ranked shortlist of promising drug targets with structured dossiers.
+CORA (Colorectal Oncology Research Agent) is an automated research intelligence system for **preclinical CRC drug target identification**. It monitors 21 data sources -- literature databases (PubMed, Europe PMC, Semantic Scholar), genomic portals (GDC/TCGA, cBioPortal, DepMap), protein databases (UniProt, HPA, STRING), drug databases (ChEMBL, Open Targets, PubChem), and more -- work no single researcher can keep up with -- and distils them into a ranked shortlist of promising drug targets with structured dossiers.
 
 CORA does not replace scientific judgment. It compresses the literature firehose into a scored, falsified, structured shortlist so the researcher spends their time **evaluating the best candidates** rather than finding them.
 
@@ -28,11 +28,11 @@ Think of it as a virtual research group. Each agent has a specific role and pers
 | Agent | Role | Personality |
 |:------|:-----|:------------|
 | **CORA** (coordinator) | The PI. Scores targets, makes tier decisions, writes dossiers, sends daily briefs. | Rigorous, methodical. Will not cut corners on scoring. Will not override a negative verdict without new evidence. |
-| **SCOUT-LIT** | Literature surveillance. Scans PubMed, Europe PMC, Semantic Scholar, Lens.org daily. Triages by relevance. Runs 18 query groups on rotation. | Fast, broad, systematic. Runs in parallel with SCOUT-DATA. |
+| **SCOUT-LIT** | Literature surveillance. Scans PubMed, Europe PMC, Semantic Scholar, Google Scholar, bioRxiv/medRxiv daily. Triages by relevance. Runs 19 query groups on rotation. | Fast, broad, systematic. Runs in parallel with SCOUT-DATA. |
 | **SCOUT-DATA** | Structured database queries. Queries NCBI Gene, ClinVar, PubChem, ChEMBL on demand for specific targets. | Precise, structured. Returns JSON per target. |
 | **ANALYST** | Deep-reads full papers flagged by SCOUT-LIT. Extracts structured data from papers + queries cBioPortal, Open Targets, UniProt for genomic/association profiles. | Thorough, detail-oriented. Reads entire papers, not just abstracts. |
 | **DEVIL** | Falsification specialist -- a built-in sceptic. Applies 8 CRC-specific challenges to every candidate. Issues RED/YELLOW/GREEN verdicts. Uses GTEx, HPA, STRING, GDC/TCGA, DepMap for evidence. | Adversarial by design. Its job is to find the fatal flaw. A RED verdict blocks the target from advancing. |
-| **PATENT** | Competitive intelligence. Weekly sweeps of Lens.org patents, ClinicalTrials.gov, and ChEMBL. | Surveillance-focused. Reports what is already out there. |
+| **PATENT** | Competitive intelligence. Weekly sweeps of Google Patents, ClinicalTrials.gov API v2, and ChEMBL. | Surveillance-focused. Reports what is already out there. |
 
 \bigskip
 
@@ -145,7 +145,7 @@ Every candidate target must survive all eight challenges before it can advance:
 SCOUT runs queries organised by research focus:
 
 **Base queries (daily):**
-Molecular subtypes and drivers | Resistance mechanisms | Transcription factors and undruggables | Tumour microenvironment | Metabolic vulnerabilities | CRISPR and functional genomics | Preprints (Europe PMC) | Patents (Lens.org)
+Molecular subtypes and drivers | Resistance mechanisms | Transcription factors and undruggables | Tumour microenvironment | Metabolic vulnerabilities | CRISPR and functional genomics | Preprints (Europe PMC) | Patents (Google Patents)
 
 **Targeted queries (daily):**
 KRAS synthetic lethality | APC/Wnt synthetic lethality | SMAD4 synthetic lethality | MSS cold-to-hot conversion | ADC targets in CRC | Post-BRAF resistance | EGFR resistance | CRISPR screens (broad) | STING/cGAS in MSS CRC | PROTAC and targeted degradation

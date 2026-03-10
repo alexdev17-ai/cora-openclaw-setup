@@ -1,6 +1,6 @@
 # API Reference for CORA Agents
 
-Practical reference for the sixteen APIs the agents call. Includes curl examples the deploying agent can use to verify connectivity.
+Practical reference for the twenty-one data sources the agents call. Includes curl examples the deploying agent can use to verify connectivity.
 
 ---
 
@@ -1418,9 +1418,180 @@ curl -sk -o /dev/null -w "%{http_code}" "https://string-db.org/api/json/interact
 
 ---
 
-## 17. Quick Connectivity Test (All 16 APIs) -- VERIFY
+## 17. ClinicalTrials.gov API v2
 
-Run all sixteen tests after server setup to confirm API access:
+**Used by:** PATENT
+**Base URL:** `https://clinicaltrials.gov/api/v2/studies`
+**Auth:** None required
+**Rate limits:** Undocumented, generous at moderate volume
+**Docs:** https://clinicaltrials.gov/data-api/api
+
+### Endpoints
+
+**Search studies:**
+```bash
+GET /api/v2/studies?query.cond={condition}&filter.overallStatus={status}&filter.phase={phase}&pageSize=50&format=json
+```
+
+**Get single study:**
+```bash
+GET /api/v2/studies/{nctId}?format=json
+```
+
+### CRC Query Patterns
+
+**Recruiting Phase I/II CRC trials:**
+```bash
+curl -s "https://clinicaltrials.gov/api/v2/studies?query.cond=colorectal+cancer&filter.overallStatus=RECRUITING,NOT_YET_RECRUITING&filter.phase=PHASE1,PHASE2&sort=LastUpdatePostDate:desc&pageSize=50&format=json"
+```
+
+**Search by target/intervention:**
+```bash
+curl -s "https://clinicaltrials.gov/api/v2/studies?query.cond=colorectal+cancer&query.intr=KRAS&filter.phase=PHASE1,PHASE2&pageSize=20&format=json"
+```
+
+### Key Response Fields
+
+- `protocolSection.identificationModule.nctId` — NCT ID
+- `protocolSection.identificationModule.officialTitle` — title
+- `protocolSection.sponsorCollaboratorsModule.leadSponsor.name` — sponsor
+- `protocolSection.designModule.phases` — phase
+- `protocolSection.statusModule.overallStatus` — status
+- `protocolSection.armsInterventionsModule.interventions` — interventions
+- `protocolSection.designModule.enrollmentInfo.count` — enrollment
+
+### Pagination
+
+Response includes `nextPageToken` if more results. Append `&pageToken={nextPageToken}` to fetch next page.
+
+### Connectivity Test
+
+```bash
+curl -s "https://clinicaltrials.gov/api/v2/studies?query.cond=colorectal+cancer&pageSize=1&format=json" | head -c 200
+# Expected: JSON with totalCount > 0
+```
+
+---
+
+## 18. bioRxiv/medRxiv API
+
+**Used by:** SCOUT-LIT
+**Base URL:** `https://api.biorxiv.org` / `https://api.medrxiv.org`
+**Auth:** None required
+**Rate limits:** Undocumented, reasonable use
+**Docs:** https://api.biorxiv.org
+
+### Endpoints
+
+**Get papers by date range:**
+```bash
+GET /details/{server}/{start_date}/{end_date}/{cursor}/{per_page}
+```
+
+- `server`: `biorxiv` or `medrxiv`
+- Date format: `YYYY-MM-DD`
+- `cursor`: offset (0-based)
+- `per_page`: results per page (max 100)
+
+### CRC Query Pattern
+
+bioRxiv and medRxiv APIs do not support keyword search — they return all papers in a date range. SCOUT-LIT must:
+1. Fetch recent papers (last 7 days)
+2. Scan titles and abstracts for CRC relevance locally
+3. Score relevant hits using standard 1-10 scale
+
+```bash
+# bioRxiv papers from last 7 days
+curl -s "https://api.biorxiv.org/details/biorxiv/2026-03-03/2026-03-10/0/100"
+
+# medRxiv papers from last 7 days
+curl -s "https://api.medrxiv.org/details/medrxiv/2026-03-03/2026-03-10/0/100"
+```
+
+### Key Response Fields
+
+- `collection[].doi` — DOI
+- `collection[].title` — title
+- `collection[].authors` — author string
+- `collection[].abstract` — full abstract
+- `collection[].category` — subject category
+- `collection[].date` — publication date
+- `collection[].version` — preprint version
+
+### Connectivity Test
+
+```bash
+curl -s "https://api.biorxiv.org/details/biorxiv/2026-03-01/2026-03-10/0/1" | head -c 200
+# Expected: JSON with collection array containing at least 1 entry
+```
+
+---
+
+## 19. OpenAlex API
+
+**Used by:** SCOUT-DATA
+**Base URL:** `https://api.openalex.org`
+**Auth:** None required (add `mailto` for polite pool: 100k req/day)
+**Rate limits:** 10 req/s (default), 100k req/day (polite pool with mailto)
+**Docs:** https://docs.openalex.org
+
+### Endpoints
+
+**Search works:**
+```bash
+GET /works?search={query}&per_page=50&mailto={email}
+```
+
+**Get work by DOI:**
+```bash
+GET /works/doi:{doi}&mailto={email}
+```
+
+**Citation network (papers citing a work):**
+```bash
+GET /works?filter=cites:{openalex_work_id}&per_page=50&mailto={email}
+```
+
+**Author search:**
+```bash
+GET /authors?search={name}&per_page=10&mailto={email}
+```
+
+### CRC Query Patterns
+
+**Search for target in CRC context:**
+```bash
+curl -s "https://api.openalex.org/works?search=KRAS+colorectal+cancer+drug+target&per_page=50&mailto=acesalster@gmail.com"
+```
+
+**Get most-cited CRC works:**
+```bash
+curl -s "https://api.openalex.org/works?filter=concepts.id:C71924100&per_page=50&sort=cited_by_count:desc&mailto=acesalster@gmail.com"
+```
+
+### Key Response Fields
+
+- `results[].doi` — DOI
+- `results[].title` — title
+- `results[].authorships[].author.display_name` — authors
+- `results[].authorships[].institutions[].display_name` — institutions
+- `results[].cited_by_count` — citation count
+- `results[].concepts[].display_name` — topic concepts
+- `results[].open_access.is_oa` — open access status
+- `results[].publication_date` — date
+
+### Connectivity Test
+
+```bash
+curl -s "https://api.openalex.org/works?search=colorectal+cancer&per_page=1&mailto=acesalster@gmail.com" | head -c 200
+# Expected: JSON with meta.count > 0
+```
+
+---
+
+## 20. Quick Connectivity Test (All 21 Data Sources) -- VERIFY
+
+Run all twenty-one tests after server setup to confirm API access (Google Scholar and Google Search use web_search tool — not testable via curl):
 
 ```bash
 echo "=== 1. PubMed ESearch ==="
@@ -1471,5 +1642,15 @@ curl -sk -o /dev/null -w "%{http_code}" "https://www.proteinatlas.org/ENSG000001
 echo -e "\n=== 16. STRING ==="
 curl -sk -o /dev/null -w "%{http_code}" "https://string-db.org/api/json/interaction_partners?identifiers=KRAS&species=9606&limit=3"
 
+echo -e "\n=== 17. ClinicalTrials.gov API v2 ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://clinicaltrials.gov/api/v2/studies?query.cond=colorectal+cancer&pageSize=1&format=json"
+
+echo -e "\n=== 18. bioRxiv ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://api.biorxiv.org/details/biorxiv/2026-03-01/2026-03-10/0/1"
+
+echo -e "\n=== 19. OpenAlex ==="
+curl -sk -o /dev/null -w "%{http_code}" "https://api.openalex.org/works?search=colorectal+cancer&per_page=1&mailto=acesalster@gmail.com"
+
 # Expected: all return 200
+# Note: Google Scholar and Google Search use web_search tool, not testable via curl
 ```

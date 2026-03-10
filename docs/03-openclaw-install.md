@@ -57,9 +57,10 @@ OpenClaw watches the config file and hot-reloads on changes.
 ## Step 5: Create Agent Workspaces -- AUTO
 
 ```bash
-# Create workspace directories for all 5 agents
+# Create workspace directories for all 6 agents
 mkdir -p ~/.openclaw/workspace-cora
-mkdir -p ~/.openclaw/workspace-scout
+mkdir -p ~/.openclaw/workspace-scout-lit
+mkdir -p ~/.openclaw/workspace-scout-data
 mkdir -p ~/.openclaw/workspace-analyst
 mkdir -p ~/.openclaw/workspace-devil
 mkdir -p ~/.openclaw/workspace-patent
@@ -73,8 +74,11 @@ Copy persona files from this repo into each agent's workspace:
 # CORA (coordinator + PI)
 cp agents/cora-soul.md ~/.openclaw/workspace-cora/SOUL.md
 
-# SCOUT (literature surveillance)
-cp agents/scout-soul.md ~/.openclaw/workspace-scout/SOUL.md
+# SCOUT-LIT (literature surveillance)
+cp agents/scout-lit-soul.md ~/.openclaw/workspace-scout-lit/SOUL.md
+
+# SCOUT-DATA (structured database queries)
+cp agents/scout-data-soul.md ~/.openclaw/workspace-scout-data/SOUL.md
 
 # ANALYST (data extraction)
 cp agents/analyst-soul.md ~/.openclaw/workspace-analyst/SOUL.md
@@ -111,6 +115,30 @@ EOF
 # Create target registry
 touch ~/.openclaw/workspace-cora/target-registry.md
 touch ~/.openclaw/workspace-cora/processed-papers.md
+
+# Create SCOUT-LIT memory structure
+cat > ~/.openclaw/workspace-scout-lit/MEMORY.md << 'EOF'
+# SCOUT-LIT Memory
+
+## Query Rotation Status
+Last full rotation: never
+Groups completed this cycle: none
+
+## Processing Stats
+Total papers scanned: 0
+Total papers flagged (>= 6): 0
+EOF
+
+touch ~/.openclaw/workspace-scout-lit/processed-papers.md
+touch ~/.openclaw/workspace-scout-lit/query-rotation-log.md
+
+# Create SCOUT-DATA memory structure
+cat > ~/.openclaw/workspace-scout-data/MEMORY.md << 'EOF'
+# SCOUT-DATA Memory
+
+## Last Query Run
+No queries run yet.
+EOF
 ```
 
 ## Step 8: Install Skills -- AUTO (with caution)
@@ -156,9 +184,10 @@ openclaw-guard fix --auto
 # List all agents and their bindings
 openclaw agents list --bindings
 
-# Expected output should show all 5 agents:
+# Expected output should show all 6 agents:
 # - cora (default) -> telegram
-# - scout
+# - scout-lit
+# - scout-data
 # - analyst
 # - devil
 # - patent
@@ -169,6 +198,25 @@ openclaw channels status --probe
 # Restart gateway to pick up all changes
 systemctl --user restart openclaw
 ```
+
+## Step 10.5: Verify Model Assignments -- VERIFY
+
+After deploying config and restarting, verify each agent has the correct model:
+
+```bash
+# Check each agent's model from the config
+grep -A2 '"id":' ~/.openclaw/openclaw.json | grep -E '"id"|"primary"'
+```
+
+Expected model assignments:
+- cora: `openrouter/moonshotai/kimi-k2.5`
+- scout-lit: `openrouter/google/gemini-2.5-flash`
+- scout-data: `openrouter/google/gemini-2.5-flash`
+- analyst: `openrouter/minimax/minimax-01`
+- devil: `openrouter/moonshotai/kimi-k2.5`
+- patent: `openrouter/google/gemini-2.5-flash`
+
+If all agents show the same model, the onboarding wizard may have overwritten assignments. Redeploy `openclaw.json` from this repo and restart.
 
 ## Docker Alternative
 
@@ -191,12 +239,13 @@ docker compose ps
 curl -s http://127.0.0.1:18789/healthz
 ```
 
-Note: Docker containers need volume mounts for all 5 agent workspaces. Edit docker-compose.yml to add:
+Note: Docker containers need volume mounts for all 6 agent workspaces. Edit docker-compose.yml to add:
 ```yaml
 volumes:
   - ~/.openclaw:/home/node/.openclaw
   - ~/.openclaw/workspace-cora:/home/node/.openclaw/workspace-cora
-  - ~/.openclaw/workspace-scout:/home/node/.openclaw/workspace-scout
+  - ~/.openclaw/workspace-scout-lit:/home/node/.openclaw/workspace-scout-lit
+  - ~/.openclaw/workspace-scout-data:/home/node/.openclaw/workspace-scout-data
   - ~/.openclaw/workspace-analyst:/home/node/.openclaw/workspace-analyst
   - ~/.openclaw/workspace-devil:/home/node/.openclaw/workspace-devil
   - ~/.openclaw/workspace-patent:/home/node/.openclaw/workspace-patent

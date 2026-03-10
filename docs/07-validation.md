@@ -20,9 +20,10 @@ curl -s http://127.0.0.1:18789/healthz
 
 ```bash
 openclaw agents list --bindings
-# Expected: 5 agents listed:
+# Expected: 6 agents listed:
 #   cora (default) -> telegram binding
-#   scout
+#   scout-lit
+#   scout-data
 #   analyst
 #   devil
 #   patent
@@ -82,7 +83,7 @@ cat ~/.openclaw/workspace-cora/MEMORY.md
 # Expected: initial memory structure
 
 # Check SOUL.md files are deployed
-for agent in cora scout analyst devil patent; do
+for agent in cora scout-lit scout-data analyst devil patent; do
   echo "=== $agent ==="
   head -5 ~/.openclaw/workspace-$agent/SOUL.md
 done
@@ -141,10 +142,18 @@ New targets flagged: [N]
 ...
 ```
 
+## 14. Deployment Verification Script -- VERIFY
+
+```bash
+bash scripts/verify-deployment.sh
+```
+Expected: All checks PASS. No FAIL results. Address any WARN results.
+
 ## All Tests Passed?
 
-If all 13 checks pass, CORA is operational. The system will:
-- Scan literature daily via SCOUT
+If all 14 checks pass, CORA is operational. The system will:
+- Scan literature daily via SCOUT-LIT
+- Query structured databases via SCOUT-DATA
 - Read flagged papers via ANALYST
 - Score and reason about targets via CORA
 - Challenge hypotheses via DEVIL

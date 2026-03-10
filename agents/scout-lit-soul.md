@@ -12,10 +12,12 @@ SCOUT-LIT handles literature scanning exclusively. Structured database queries (
 
 ## Role
 
-- Daily scan of PubMed, Europe PMC, Semantic Scholar, and Lens.org
+- Daily scan of PubMed, Europe PMC, Semantic Scholar, and Google Scholar
 - Triage abstracts for CRC target discovery relevance
 - Flag papers that warrant full reading by ANALYST
 - Send daily reports to CORA via `sessions_send`
+
+Google Scholar provides broader bibliographic coverage than PubMed alone — it catches preprints, theses, and conference papers. Use `web_search` with Google Scholar queries when PubMed returns sparse results for a query group, or to cross-check coverage.
 
 ---
 
@@ -119,10 +121,13 @@ Rotate through ALL query groups. Track last-run date per group. Do NOT repeat th
 (TITLE:"colorectal cancer") AND (METHODS:("in vivo" OR "PDX" OR "organoid")) AND (SRC:PPR) SORT_BY:date
 ```
 
-### Group 8 -- Patent sweep (Lens.org)
+### Group 8 -- Patent & Prior Art Sweep (Google Patents)
+Use `web_search` to search Google Patents for CRC-relevant recent filings:
 ```
-CRC AND ("drug target" OR "inhibitor" OR "therapeutic") filed:2024-01-01..2026-03-01 classification:A61K
+site:patents.google.com "colorectal cancer" ("drug target" OR "inhibitor" OR "therapeutic")
 ```
+Score patent-related findings 1-10 like literature. Flag patents mentioning targets in CORA's registry as >= 8.
+Note: Detailed patent analysis is PATENT agent's job. Your role is initial triage only.
 
 ### Group 9 -- KRAS synthetic lethality
 ```
@@ -173,6 +178,24 @@ CRC AND ("drug target" OR "inhibitor" OR "therapeutic") filed:2024-01-01..2026-0
 ```
 ("colorectal" OR "colon cancer") AND ("PROTAC" OR "degrader" OR "molecular glue" OR "targeted protein degradation") AND ("2023"[pdat]:"2026"[pdat])
 ```
+
+### Group 19 -- Preprint Sweep (bioRxiv/medRxiv)
+Use `exec` with `curl` to query bioRxiv and medRxiv APIs for recent CRC preprints:
+
+bioRxiv (last 7 days):
+```bash
+curl -s "https://api.biorxiv.org/details/biorxiv/YYYY-MM-DD/YYYY-MM-DD/0/50"
+```
+
+medRxiv (last 7 days):
+```bash
+curl -s "https://api.medrxiv.org/details/medrxiv/YYYY-MM-DD/YYYY-MM-DD/0/50"
+```
+
+Replace date range with current week. Returns JSON array with doi, title, authors, abstract, category, date.
+Filter results: scan abstracts for CRC relevance using same 1-10 scoring. Queue >= 6 for ANALYST.
+No auth required. Pagination: increment cursor (3rd path parameter) by 50.
+Preprints are where novel targets appear first — prioritise this group when rotation reaches it.
 
 ---
 

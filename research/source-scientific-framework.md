@@ -227,8 +227,8 @@ DEVIL Verdict: red (DISQUALIFYING) / yellow (MANAGEABLE) / green (PASSES)
 ### Group 7 -- Preprints (Europe PMC)
 (TITLE:"colorectal cancer") AND (METHODS:("in vivo" OR "PDX" OR "organoid")) AND (SRC:PPR) SORT_BY:date
 
-### Group 8 -- Patent sweep (Lens.org)
-CRC AND ("drug target" OR "inhibitor" OR "therapeutic") filed:2024-01-01..2026-03-01 classification:A61K
+### Group 8 -- Patent & Prior Art Sweep (Google Patents)
+site:patents.google.com "colorectal cancer" ("drug target" OR "inhibitor" OR "therapeutic")
 
 ### Module 2 additions -- KRAS SL
 ("colorectal" OR "CRC") AND ("KRAS" OR "KRAS G12D" OR "KRAS G12V") AND ("synthetic lethal" OR "synthetic lethality") AND ("CRISPR" OR "RNAi screen" OR "DepMap") AND ("2022"[pdat]:"2026"[pdat])

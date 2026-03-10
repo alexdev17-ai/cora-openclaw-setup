@@ -55,81 +55,87 @@ Searches for CRC preprints with in vivo/PDX/organoid methods. Run on Europe PMC,
 (TITLE:"colorectal cancer") AND (METHODS:("in vivo" OR "PDX" OR "organoid")) AND (SRC:PPR) SORT_BY:date
 ```
 
-### Group 8 — Patent Sweep (Lens.org)
-Searches for CRC-related drug target and inhibitor patents. Run on Lens.org, not PubMed.
+### Group 8 — Patent & Prior Art Sweep (Google Patents)
+Searches for CRC-related drug target and inhibitor patents. Run via web_search on Google Patents (site:patents.google.com).
 
 ```
-CRC AND ("drug target" OR "inhibitor" OR "therapeutic") filed:2024-01-01..2026-03-01 classification:A61K
+site:patents.google.com "colorectal cancer" ("drug target" OR "inhibitor" OR "therapeutic" OR "antibody-drug conjugate")
+```
+
+```
+site:patents.google.com "colorectal cancer" "{TARGET_NAME}" ("inhibitor" OR "antibody" OR "compound" OR "composition")
 ```
 
 ---
 
-## Module 2 Additions — Targeted Queries
+## Module 2 — Targeted Queries (Groups 9-18)
 
-### KRAS Synthetic Lethality
+Note: Group numbers match SCOUT-LIT SOUL ordering. File order below may differ; canonical order is in `agents/scout-lit-soul.md`.
+
+### Group 9 — KRAS Synthetic Lethality
 Searches for synthetic lethal partners of KRAS mutations (G12D, G12V) identified via CRISPR/RNAi screens or DepMap.
 
 ```
 ("colorectal" OR "CRC") AND ("KRAS" OR "KRAS G12D" OR "KRAS G12V") AND ("synthetic lethal" OR "synthetic lethality") AND ("CRISPR" OR "RNAi screen" OR "DepMap") AND ("2022"[pdat]:"2026"[pdat])
 ```
 
-### APC / Wnt Synthetic Lethality
+### Group 10 — APC / Wnt Synthetic Lethality
 Searches for dependencies and synthetic lethal partners in APC-mutant / Wnt-activated CRC using isogenic or genome-wide screen approaches.
 
 ```
 ("colorectal" OR "colon cancer") AND ("APC" OR "beta-catenin" OR "Wnt") AND ("synthetic lethal" OR "essential gene" OR "dependency") AND ("isogenic" OR "genome-wide screen") AND ("2022"[pdat]:"2026"[pdat])
 ```
 
-### SMAD4 Synthetic Lethality
+### Group 16 — SMAD4 Synthetic Lethality
 Searches for vulnerabilities and dependencies specific to SMAD4-deficient CRC.
 
 ```
 ("colorectal") AND ("SMAD4") AND ("dependency" OR "vulnerability" OR "synthetic lethal") AND ("2022"[pdat]:"2026"[pdat])
 ```
 
-### MSS Cold-to-Hot Conversion
+### Group 11 — MSS Cold-to-Hot Conversion
 Searches for strategies to sensitise MSS/pMMR CRC to immunotherapy — the highest unmet need (Priority 1).
 
 ```
 ("microsatellite stable" OR "MSS" OR "pMMR") AND ("colorectal cancer" OR "CRC") AND ("immunotherapy" OR "checkpoint" OR "T cell infiltration") AND ("combination" OR "convert" OR "sensitise") AND ("2023"[pdat]:"2026"[pdat])
 ```
 
-### ADC Targets in CRC
+### Group 12 — ADC Targets in CRC
 Searches for novel ADC targets with preclinical validation (xenograft/PDX) in CRC.
 
 ```
 ("colorectal cancer" OR "CRC") AND ("antibody-drug conjugate" OR "ADC") AND ("preclinical" OR "xenograft" OR "PDX") AND ("novel target" OR "expression" OR "efficacy") AND ("2023"[pdat]:"2026"[pdat])
 ```
 
-### Post-BRAF Resistance
+### Group 13 — Post-BRAF Resistance
 Searches for resistance and bypass mechanisms emerging after BRAF V600E-targeted therapy in CRC.
 
 ```
 ("BRAF V600E" OR "BRAF-mutant") AND ("colorectal" OR "CRC") AND ("resistance" OR "relapse" OR "bypass") AND ("novel target" OR "mechanism") AND ("2023"[pdat]:"2026"[pdat])
 ```
 
-### EGFR Resistance
+### Group 14 — EGFR Resistance
 Searches for resistance mechanisms to anti-EGFR therapy (cetuximab, panitumumab) in CRC.
 
 ```
 ("cetuximab" OR "panitumumab" OR "anti-EGFR") AND ("colorectal" OR "CRC") AND ("resistance" OR "bypass") AND ("novel" OR "target" OR "mechanism") AND ("2023"[pdat]:"2026"[pdat])
 ```
 
-### CRISPR Screens (Broad)
+### Group 15 — CRISPR Screens (Broad)
 Broad search for genome-wide CRISPR screen results identifying essential genes or vulnerabilities in CRC.
 
 ```
 ("colorectal" OR "CRC" OR "colon cancer") AND ("genome-wide CRISPR" OR "CRISPR screen" OR "CRISPR-Cas9 screen") AND ("essential" OR "dependency" OR "vulnerability" OR "lethal") AND ("2022"[pdat]:"2026"[pdat])
 ```
 
-### STING / cGAS in MSS CRC
+### Group 17 — STING / cGAS in MSS CRC
 Searches for innate immune pathway activation (STING/cGAS) as a strategy to convert cold MSS tumours. Relates to Priority 1.
 
 ```
 ("colorectal" OR "CRC") AND ("STING" OR "cGAS" OR "innate immune") AND ("immunotherapy" OR "combination" OR "cold tumour") AND ("2023"[pdat]:"2026"[pdat])
 ```
 
-### PROTAC / Targeted Protein Degradation
+### Group 18 — PROTAC / Targeted Protein Degradation
 Searches for PROTAC, molecular glue, and targeted degradation approaches in CRC. Relates to Priority 5 (undruggable space).
 
 ```
@@ -174,3 +180,18 @@ Filters:
 ```
 
 Rationale: Compounds with in vivo data but no Phase II represent targets where preclinical validation exists but clinical development is early or stalled — potential opportunities for novel approaches or repurposing.
+
+---
+
+## Additional Data Sources (Groups 19, 20-26)
+
+### Group 19 — Preprint Sweep (bioRxiv/medRxiv)
+SCOUT-LIT queries bioRxiv and medRxiv APIs for recent CRC preprints.
+See SCOUT-LIT SOUL for curl templates.
+
+### Groups 20-25 — Structured Database Queries (SCOUT-DATA)
+See SCOUT-DATA SOUL for PubChem, NCBI Gene, ClinVar, ChEMBL, and Cross-Database queries.
+
+### Group 26 — OpenAlex Academic Graph (SCOUT-DATA)
+SCOUT-DATA queries OpenAlex API for citation networks, institutional tracking, and broad academic coverage.
+See SCOUT-DATA SOUL for curl templates.

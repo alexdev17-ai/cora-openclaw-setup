@@ -92,7 +92,9 @@ OpenClaw needs outbound HTTPS to:
 - Telegram API (api.telegram.org)
 - PubMed E-utilities (eutils.ncbi.nlm.nih.gov)
 - Semantic Scholar API (api.semanticscholar.org)
-- Lens.org API
+- ClinicalTrials.gov (clinicaltrials.gov) — ClinicalTrials.gov API v2
+- bioRxiv/medRxiv (api.biorxiv.org / api.medrxiv.org) — preprints
+- OpenAlex (api.openalex.org) — academic graph
 - Notion API (api.notion.com)
 
 Ubuntu's default UFW allows all outbound traffic. If you want to restrict outbound, allowlist only these endpoints.

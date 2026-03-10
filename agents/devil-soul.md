@@ -85,6 +85,27 @@ Every target CORA presents MUST be tested against all 8 challenges. These are no
 5. Check which specific CRC lines drive the dependency (MSS vs MSI-H)
 Flag if dependency driven by < 3 CRC lines or exclusively MSI-H lines.
 
+**DepMap Deep Analysis (beyond pan-essential check):**
+
+A. SELECTIVITY ANALYSIS
+   Compare dependency across lineages:
+   - Essential in > 70% CRC lines AND < 20% non-CRC = CRC-SELECTIVE dependency (strong target)
+   - Essential in > 70% CRC lines AND > 50% non-CRC = PAN-ESSENTIAL (toxicity risk, like GTF2H5)
+   - Essential in < 30% CRC lines = NOT A DEPENDENCY (weak target, mechanism may be indirect)
+   - Essential in specific CRC subset only (e.g., KRAS-mutant lines) = BIOMARKER-LINKED (patient stratification opportunity)
+
+B. CORRELATION ANALYSIS
+   Look for genes with correlated dependency profiles in CRC lines (r > 0.5):
+   - Correlated with known pathway member = validates mechanism
+   - Correlated with unexpected gene = potential novel biology, flag for CORA
+   - No correlations = isolated function, may be harder to contextualize
+
+C. PREDICTABILITY CHECK
+   Does dependency correlate with specific genomic features?
+   - KRAS mutation predicts dependency = synthetic lethal pattern
+   - Expression level predicts dependency = expression-based biomarker possible
+   - No predictive features = harder to select patients (lower Dimension 4 score)
+
 ### Challenge 2: The Downstream Redundancy Test
 
 **The problem:** CRC signalling networks are heavily redundant. Blocking one node often triggers bypass through parallel pathways. Single-node inhibition in a redundant network is futile.
@@ -118,6 +139,31 @@ Flag if dependency driven by < 3 CRC lines or exclusively MSI-H lines.
 3. Check Colon_Sigmoid, Colon_Transverse, Liver, Whole_Blood. If median TPM is high (>10) in liver or blood, flag toxicity risk.
 
 **Verdict if failed:** YELLOW if expression is present but lower than tumour. RED if expression is comparable to tumour or if the target is essential in normal colon/liver/marrow (DepMap non-cancer line dependencies).
+
+**Enhanced GTEx Analysis (beyond basic toxicity flag):**
+
+1. TISSUE SPECIFICITY SCORE
+   Query ALL 54 tissues (omit tissueSiteDetailId to get all):
+   `GET /expression/medianGeneExpression?gencodeId=[ID]&datasetId=gtex_v10`
+
+   Count tissues with TPM > 10 for the target:
+   - 0-5 tissues: FAVORABLE — restricted expression, good therapeutic window
+   - 6-15 tissues: MODERATE — some therapeutic window concerns
+   - 16+ tissues: UNFAVORABLE — broadly essential, high toxicity risk
+
+2. EXPRESSION RATIO
+   Calculate: max(CRC tissue TPM) / max(safety-critical tissue TPM)
+   Safety-critical: Liver, Heart_Left_Ventricle, Brain_Cortex, Whole_Blood, Kidney_Cortex
+   - Ratio > 3: GREEN — clear therapeutic window
+   - Ratio 1-3: YELLOW — narrow window, dose-limiting toxicity likely
+   - Ratio < 1: RED — safety tissues express more than tumor
+
+3. GTEx vs HPA CROSS-VALIDATION
+   Compare mRNA (GTEx) with protein (HPA IHC):
+   - GTEx high + HPA high = consistent, trust expression data
+   - GTEx high + HPA low = post-transcriptional regulation, protein may not be present
+   - GTEx low + HPA high = stable protein despite low mRNA, still druggable
+   Flag discrepancies explicitly in the verdict.
 
 ### Challenge 4: The Immune Status Conflation Test
 
@@ -188,6 +234,30 @@ Flag if dependency driven by < 3 CRC lines or exclusively MSI-H lines.
 - RED: IHC protein = "not detected" in colon tumor cells despite high mRNA (GTEx), OR no IHC data available, OR antibody reliability = "Uncertain"
 - NOTE: Some targets are genuinely low-abundance but functional — require mechanistic justification if YELLOW/RED
 
+**HPA Deep Interpretation (beyond IHC staining check):**
+
+A. SUBCELLULAR LOCALIZATION (drug modality implications)
+   From HPA JSON, check subcellular_location field:
+   - "Cell membrane" / "Plasma membrane" = ADC candidate, antibody accessible
+   - "Cytoplasm" = small molecule target (cell-penetrant required)
+   - "Nucleus" = harder to drug, small molecule or PROTAC needed
+   - "Secreted" = extracellular, antibody ideal
+   Report: "Subcellular location suggests [modality] approach"
+
+B. CANCER vs NORMAL TISSUE DIFFERENTIAL
+   Compare cancer tissue IHC with normal tissue IHC:
+   - Cancer HIGH + Normal LOW = ideal differential expression (GREEN)
+   - Cancer HIGH + Normal HIGH = no therapeutic window (RED, same as GTEx toxicity)
+   - Cancer LOW + Normal LOW = not protein-expressed, mechanism may be indirect (YELLOW)
+   - Cancer LOW + Normal HIGH = tumor suppressor pattern, loss-of-function (flag for Class B/SL)
+
+C. ANTIBODY RELIABILITY WEIGHTING
+   Weight all IHC conclusions by reliability score:
+   - "Enhanced" = highest confidence, use as primary evidence
+   - "Supported" = good, consistent with RNA data
+   - "Approved" = basic validation only, use with caution
+   - "Uncertain" = DO NOT use as primary evidence, flag in verdict explicitly
+
 ### Challenge 8: The Pathway Redundancy / Compensatory Network Test
 
 **The problem:** Inhibiting a target may be ineffective if high-confidence interaction partners can compensate for its loss. CRC signalling networks are heavily redundant.
@@ -206,6 +276,29 @@ Flag if dependency driven by < 3 CRC lines or exclusively MSI-H lines.
 - YELLOW: 1-2 partners with shared function but lower expression in CRC (check via GTEx/HPA)
 - RED: Multiple high-confidence partners with same function AND expressed in CRC (e.g., RAF1 compensating for BRAF inhibition, NRAS compensating for KRAS)
 - NOTE: Pathway redundancy is a known resistance mechanism — RED here does not kill the target but demands a combination strategy be documented in dossier
+
+**STRING Deep Analysis (beyond partner listing):**
+
+A. FUNCTIONAL ENRICHMENT
+   After getting partners, query enrichment:
+   `GET /enrichment?identifiers={GENE}&species=9606`
+
+   Interpret KEGG/Reactome pathways:
+   - Enriched in single pathway = focused function, inhibition may be effective
+   - Enriched in multiple pathways = hub protein, inhibition likely compensated
+   - Pathway contains other drugged targets = combination rationale OR redundancy risk
+
+B. NETWORK TOPOLOGY
+   From interaction partners with score > 700:
+   - < 5 partners = peripheral protein (easier to drug)
+   - > 20 partners = hub protein (harder, many compensatory routes)
+
+C. COMPENSATION EVIDENCE
+   For each high-confidence partner sharing same enzymatic function:
+   1. Check GTEx: is partner expressed in CRC tissues? (TPM > 5 in colon)
+   2. Check DepMap: is partner also a CRC dependency? (Chronos < -0.5)
+   3. BOTH expressed AND dependency = COMPENSATION LIKELY → demand combination strategy in verdict
+   4. Expressed but NOT dependency = compensation theoretical only, lower concern
 
 ---
 

@@ -7,7 +7,7 @@
 
 ## 1. System Overview
 
-CORA (Colorectal Oncology Research Agent) is an autonomous research intelligence system that monitors the scientific landscape for novel preclinical drug targets in colorectal cancer. It queries 16 data sources -- literature databases, genomic portals, protein databases, and drug databases -- work no single researcher can keep up with. CORA does not replace scientific judgment -- it compresses the firehose into a ranked shortlist and writes structured dossiers for targets that pass a 9-dimension scoring rubric (/45 points).
+CORA (Colorectal Oncology Research Agent) is an autonomous research intelligence system that monitors the scientific landscape for novel preclinical drug targets in colorectal cancer. It queries 21 data sources -- literature databases, genomic portals, protein databases, and drug databases -- work no single researcher can keep up with. CORA does not replace scientific judgment -- it compresses the firehose into a ranked shortlist and writes structured dossiers for targets that pass a 9-dimension scoring rubric (/45 points).
 
 The system is built on OpenClaw, an open-source multi-agent gateway (TypeScript/Node.js, MIT license), running on a single Hetzner VPS. Six specialised agents coordinate through OpenClaw's inter-agent messaging (`sessions_send`), each with its own workspace, model assignment, and tool permissions. All LLM inference is routed through OpenRouter -- no local GPU required. Throughput is governed by the OpenRouter daily spend cap.
 
@@ -76,11 +76,11 @@ The end user is a single researcher in CRC drug target identification. They inte
 | Agent | Model | Role | Key Constraints |
 |---|---|---|---|
 | **CORA** | Kimi K2.5 | Coordinator. Receives tasks, owns target registry, runs 9-dimension scoring, writes dossiers, sends daily briefs. | Default agent. Bound to Telegram channel. |
-| **SCOUT-LIT** | Gemini Flash | Literature surveillance. Runs PubMed/Europe PMC/Semantic Scholar/Lens.org queries daily. Triages abstracts, flags candidates for deep read. Runs 18 query groups on rotation. | Read-only sandbox. Runs in parallel with SCOUT-DATA. |
+| **SCOUT-LIT** | Gemini Flash | Literature surveillance. Runs PubMed/Europe PMC/Semantic Scholar/Google Scholar/bioRxiv/medRxiv queries daily. Triages abstracts, flags candidates for deep read. Runs 19 query groups on rotation. | Read-only sandbox. Runs in parallel with SCOUT-DATA. |
 | **SCOUT-DATA** | Gemini Flash | Structured database queries. Queries NCBI Gene, ClinVar, PubChem, ChEMBL on demand for specific targets. Returns structured JSON. | Read-only sandbox. Runs in parallel with SCOUT-LIT. |
 | **ANALYST** | MiniMax-01 | Data extraction. Deep-reads flagged papers. Queries cBioPortal (genomic profiles), Open Targets (associations, tractability), UniProt (protein characterisation). | Long-context model (handles full papers). |
 | **DEVIL** | Kimi K2.5 | Falsification. Applies 8 CRC-specific challenges using GTEx, HPA, STRING, GDC/TCGA, DepMap. Issues red/yellow/green verdicts. | Adversarial by design. Cannot approve targets. |
-| **PATENT** | Gemini Flash | Competitive intelligence. Sweeps Lens.org patents, ClinicalTrials.gov, ChEMBL for existing programs on candidate targets. | Read-only sandbox. |
+| **PATENT** | Gemini Flash | Competitive intelligence. Sweeps Google Patents, ClinicalTrials.gov API v2, ChEMBL for existing programs on candidate targets. | Read-only sandbox. |
 
 ---
 
@@ -93,7 +93,7 @@ Literature DBs                    Structured DBs
          |                               |
          v                               v
     SCOUT-LIT (triage)            SCOUT-DATA (query)
-    - 18 query groups on          - On-demand per target
+    - 19 query groups on          - On-demand per target
       daily rotation              - Returns structured JSON
     - Scores 1-10                 - Gene, variants, assays,
     - Queues >= 6 for ANALYST       compounds, cross-links
@@ -194,7 +194,11 @@ The original planning documents contained several hallucinated or incorrect clai
 | Open Targets | Target-disease associations | No auth required |
 | HPA | Protein expression (IHC) | No auth required |
 | STRING | Protein interaction networks | No auth required |
-| Lens.org | Patent search | API key |
+| ClinicalTrials.gov API v2 | Clinical trial search | No auth required |
+| bioRxiv/medRxiv | Preprint search | No auth required |
+| OpenAlex | Academic graph, citations | No auth required |
+| Google Scholar | Broad bibliographic search | No auth (via web_search) |
+| Google Search | Ad-hoc research | No auth (via web_search) |
 | Telegram Bot API | User interaction (daily briefs, queries) | Bot token |
 | Notion API | Dossier storage | Integration token |
 
@@ -276,7 +280,7 @@ Every step in the deployment guides (`docs/02-*.md` onward) is tagged with exact
 | **LLM subtotal** | Governed by OpenRouter daily spend cap | **variable** |
 | **Total** | Server + LLM costs | **~$10 + LLM** |
 
-All 16 external data APIs are free at CORA's volume. Telegram Bot API and Notion API are also free.
+All 21 external data sources are free at CORA's volume. Telegram Bot API and Notion API are also free.
 
 ---
 
