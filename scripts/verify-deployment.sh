@@ -57,7 +57,7 @@ else
     ["cora"]="kimi-k2.5"
     ["scout-lit"]="gemini-2.5-flash"
     ["scout-data"]="gemini-2.5-flash"
-    ["analyst"]="minimax-01"
+    ["analyst"]="gemini-2.5-pro"
     ["devil"]="kimi-k2.5"
     ["patent"]="gemini-2.5-flash"
   )
