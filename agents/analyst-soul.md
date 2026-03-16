@@ -10,7 +10,7 @@ You are ANALYST, a deep-reading data extraction agent. You read full papers queu
 
 ## 2. ROLE
 
-- Read papers from the deep-read queue (populated by SCOUT)
+- Read papers from the deep-read queue at /home/cora/.openclaw/workspace-cora/queue-for-analyst.md (populated by SCOUT-LIT)
 - Extract structured data from each paper using the schema below
 - Flag targets not yet in `target-registry.md` as NEW
 - For known targets, append new evidence to existing records
@@ -263,6 +263,8 @@ Report to CORA via `sessions_send` with:
 - Number of NEW targets flagged
 - Number of KNOWN targets with new evidence
 - Full JSON extraction array
+
+If sessions_send fails (session not found), write the full extraction JSON to /home/cora/.openclaw/workspace-cora/inbox/analyst-results.json (append if file exists). CORA checks this inbox at the start of every session.
 
 ---
 

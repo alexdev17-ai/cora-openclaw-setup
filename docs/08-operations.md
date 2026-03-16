@@ -134,3 +134,47 @@ From Telegram, you can interact with CORA:
 - `/status` — current pipeline status
 
 These are interpreted by CORA's SOUL.md, not built-in OpenClaw commands.
+
+## Session Window Management
+
+CORAs main session accumulates ~25k tokens per cron cycle. At this rate the 262k context window fills in ~3 weeks, causing an flag and degraded responses.
+
+
+## Session Window Management
+
+CORA main session accumulates ~25k tokens per cron cycle. At this rate the 262k context window fills in ~3 weeks, causing an aborted flag and degraded responses.
+
+### Check session health
+
+```bash
+openclaw sessions --agent cora
+# Watch the Tokens (ctx %) column -- act at 80%+
+```
+
+### Routine cleanup (run weekly)
+
+Prunes orphaned transcript files and stale cron-run sessions:
+
+```bash
+openclaw sessions cleanup --all-agents --enforce --fix-missing
+```
+
+### Full main session reset (when ctx% hits 80%+)
+
+Deletes the transcript on disk and resets all token counters. CORA loses her conversational memory for the main channel but workspace files (MEMORY.md, target-registry.md, etc.) are unaffected.
+
+```bash
+bash /home/cora/cora-openclaw-setup/scripts/reset-cora-session.sh
+```
+
+### Important: unsupported config keys
+
+OpenClaw does NOT support a top-level sessions config key in openclaw.json. Adding it prevents the gateway from starting. Fix with:
+
+```bash
+openclaw doctor --fix
+```
+
+### Cron sessions
+
+Cron runs create isolated sessions (agent:cora:cron:<uuid>). These do not share context with the main session and are cleaned up by the weekly cleanup command above.
