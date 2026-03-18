@@ -1,31 +1,37 @@
-PIPELINE FREEZE — Effective immediately.
+PIPELINE FREEZE — Revised 2026-03-18
 
 Purpose: End-of-month portfolio assessment. All targets must be fully
 evaluated with Notion dossiers before review.
 
-Phase 1: SCOUT SHUTDOWN
-- Disable SCOUT-LIT and SCOUT-DATA cron jobs immediately
+TIMELINE:
+  Now → 2026-03-25   : Normal operations. SCOUTs, ANALYST, DEVIL all running.
+  2026-03-25         : Phase 1 — disable SCOUTs. No new targets enter pipeline.
+  2026-03-25 → 03-28 : Phases 2–3 — flush ANALYST queue + complete DEVIL verdicts.
+  2026-03-28 → 03-31 : Phases 4–5 — write all Notion dossiers + final report.
+
+Phase 1: SCOUT SHUTDOWN (execute on 2026-03-25)
+- Disable SCOUT-LIT and SCOUT-DATA cron jobs
 - No new targets enter the pipeline from this point
 - Any papers already in queue-for-analyst.md are the FINAL batch
 
-Phase 2: FLUSH ANALYST QUEUE
+Phase 2: FLUSH ANALYST QUEUE (2026-03-25 → 03-28)
 - Process ALL remaining papers in queue-for-analyst.md
 - No new papers will be added (SCOUTs are off)
 - For every extraction, run your 7-step reasoning protocol
 - Update scores in target-registry.md
 
-Phase 3: COMPLETE ALL DEVIL VERDICTS
+Phase 3: COMPLETE ALL DEVIL VERDICTS (2026-03-25 → 03-28)
 - Dispatch DEVIL for EVERY Tier 2 target without a verdict
 - Wait for each verdict before proceeding
 - Update target-registry.md with each verdict
 
-Phase 4: WRITE NOTION DOSSIERS
+Phase 4: WRITE NOTION DOSSIERS (2026-03-28 → 03-31)
 - Write a full 10-section Notion dossier for EVERY target Tier 1-2
 - Tier 1 (passed all gates): Full dossier per Section 12 of your SOUL
 - Tier 2 (watching/gate failure): Write a condensed dossier with:
   - Current score breakdown with justifications
   - Which gates failed and why
-  - DEVIL verdict (or "pending" if still waiting)
+  - DEVIL verdict (or pending if still waiting)
   - All evidence collected with PMID/DOI citations
   - What specific data would advance this target
 
@@ -37,13 +43,12 @@ CRITICAL for ALL dossiers:
 - These dossiers will be reviewed independently — they must stand alone
   without needing your conversational context
 
-Phase 5: FINAL REPORT
+Phase 5: FINAL REPORT (by 2026-03-31)
 - Send a Telegram summary: complete portfolio table with all targets,
   scores, tiers, DEVIL verdicts, and Notion dossier links
 - Flag your top 3 recommendations and top 3 concerns
 - Note any targets where evidence is insufficient for a confident assessment
 
-Timeline: Complete all phases before month end. Report progress daily.
 When all dossiers are written, confirm: "Pipeline freeze complete."
 
 After freeze: SCOUTs remain off until I resume them.
