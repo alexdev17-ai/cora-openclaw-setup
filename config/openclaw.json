@@ -1,6 +1,6 @@
 {
   "meta": {
-    "lastTouchedVersion": "2026.3.7",
+    "lastTouchedVersion": "2026.3.13",
     "lastTouchedAt": "2026-03-08T20:14:36.291Z"
   },
   "env": {
@@ -40,6 +40,9 @@
         "sandbox": {
           "mode": "off",
           "scope": "agent"
+        },
+        "subagents": {
+          "allowAgents": ["scout-lit", "scout-data", "analyst", "devil", "patent"]
         }
       },
       {
@@ -97,7 +100,7 @@
         "name": "ANALYST",
         "workspace": "~/.openclaw/workspace-analyst",
         "model": {
-          "primary": "openrouter/minimax/minimax-01"
+          "primary": "openrouter/google/gemini-2.5-pro"
         },
         "sandbox": {
           "mode": "off",
@@ -206,7 +209,35 @@
     "ownerDisplay": "raw"
   },
   "session": {
-    "scope": "per-sender"
+    "scope": "per-sender",
+    "reset": {
+      "mode": "idle",
+      "idleMinutes": 10080
+    }
+  },
+  "plugins": {
+    "slots": {
+      "contextEngine": "lossless-claw"
+    },
+    "entries": {
+      "lossless-claw": {
+        "enabled": true,
+        "config": {
+          "freshTailCount": 32,
+          "contextThreshold": 0.75,
+          "incrementalMaxDepth": -1,
+          "summaryProvider": "openrouter",
+          "summaryModel": "openrouter/anthropic/claude-3-5-haiku",
+          "ignoreSessionPatterns": [
+            "agent:*:cron:**"
+          ],
+          "statelessSessionPatterns": [
+            "agent:*:subagent:**"
+          ],
+          "skipStatelessSessions": true
+        }
+      }
+    }
   },
   "cron": {
     "enabled": true,

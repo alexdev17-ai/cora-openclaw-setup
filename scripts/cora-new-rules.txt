@@ -1,0 +1,37 @@
+New rules, effective immediately:
+
+1. OPENCLAW UPDATED: System upgraded to v2026.3.13. Cross-agent spawn
+   is fixed — DEVIL dispatch should work again. Immediately process
+   the backlog: POU2F1, VTCN1, USP1. Report each verdict as it completes.
+
+2. CRON RACE FIX: maxConcurrentRuns is back to 2. Do NOT change it again.
+   Redesign: subagents must NOT write to shared files directly. Push all
+   updates to you via sessions_send. You serialize all writes to MEMORY.md
+   and target-registry.md.
+
+3. LOSSLESS CLAW INSTALLED: Your context engine is now DAG-based. You have
+   three new tools:
+   - lcm_grep: search your full conversation history (even compacted)
+   - lcm_describe: get a summary of a conversation segment
+   - lcm_expand: drill into any summary to recover original details
+   Use lcm_grep when you need to recall past decisions, verdicts, or
+   scoring rationale. Your conversational memory no longer disappears.
+
+4. TARGET REGISTRY: target-registry.md is the canonical persistent record.
+   Every target ever evaluated must have a row with disposition: ACTIVE,
+   WATCHING, ARCHIVED (+ reason), or REJECTED (+ DEVIL verdict). Never
+   remove a row. MFAP2 and OSBPL3 disappeared without decisions —
+   re-evaluate both immediately and add them back.
+
+5. SUBAGENT MONITORING: Stop using process poll. Push-based via
+   sessions_send is the correct and only reliable pattern.
+
+6. DEPMAP: Remove the DepMap connectivity test URL from API reference.
+   DepMap is download-only CSV, no REST API.
+
+7. SESSION MANAGEMENT: Session idle window is now 7 days. Lossless Claw
+   handles compaction automatically. You no longer need to worry about
+   context window overflow — but still keep MEMORY.md under 2000 words
+   as your fast-access startup context.
+
+Report status after processing these changes.

@@ -6,13 +6,13 @@
 |-----------|-------|-------|-----------------|
 | Server (Hetzner CX32) | -- | -- | ~$10 |
 | Daily abstract triage | SCOUT | Gemini Flash | ~$5 |
-| Deep reads (~120 papers/week) | ANALYST | MiniMax-01 | ~$19 |
+| Deep reads (~120 papers/week) | ANALYST | Gemini 2.5 Pro | ~$19 |
 | Target reasoning + dossiers | CORA | Kimi K2.5 | ~$13 |
 | DEVIL falsifications | DEVIL | Kimi K2.5 | ~$10 |
 | Weekly combination matrix | CORA | Kimi K2.5 | ~$4 |
 | Patent + CT.gov sweeps | PATENT | Gemini Flash | ~$2 |
 | Daily briefs + Telegram | CORA | Kimi K2.5 | ~$2 |
-| Monthly self-education | ANALYST | MiniMax-01 | ~$2 |
+| Monthly self-education | ANALYST | Gemini 2.5 Pro | ~$2 |
 | **Total** | | | **~$65-75** |
 
 **Note:** Pricing needs verification from a non-corporate network. These estimates are from the original plan and may be outdated.
@@ -137,18 +137,14 @@ These are interpreted by CORA's SOUL.md, not built-in OpenClaw commands.
 
 ## Session Window Management
 
-CORAs main session accumulates ~25k tokens per cron cycle. At this rate the 262k context window fills in ~3 weeks, causing an flag and degraded responses.
-
-
-## Session Window Management
-
-CORA main session accumulates ~25k tokens per cron cycle. At this rate the 262k context window fills in ~3 weeks, causing an aborted flag and degraded responses.
+CORA main session accumulates ~25k tokens per cron cycle. With Lossless Claw installed, compaction is handled automatically via DAG-based summarization. Manual resets should rarely be needed.
 
 ### Check session health
 
 ```bash
 openclaw sessions --agent cora
-# Watch the Tokens (ctx %) column -- act at 80%+
+# Watch the Tokens (ctx %) column
+# With Lossless Claw: compaction triggers at 75%, no manual intervention needed
 ```
 
 ### Routine cleanup (run weekly)
@@ -159,9 +155,9 @@ Prunes orphaned transcript files and stale cron-run sessions:
 openclaw sessions cleanup --all-agents --enforce --fix-missing
 ```
 
-### Full main session reset (when ctx% hits 80%+)
+### Full main session reset (emergency only)
 
-Deletes the transcript on disk and resets all token counters. CORA loses her conversational memory for the main channel but workspace files (MEMORY.md, target-registry.md, etc.) are unaffected.
+Only needed if CORA's session is corrupted or Lossless Claw fails. Deletes the transcript on disk and resets all token counters. CORA loses her conversational memory for the main channel but workspace files (MEMORY.md, target-registry.md, etc.) are unaffected.
 
 ```bash
 bash /home/cora/cora-openclaw-setup/scripts/reset-cora-session.sh
@@ -177,4 +173,47 @@ openclaw doctor --fix
 
 ### Cron sessions
 
-Cron runs create isolated sessions (agent:cora:cron:<uuid>). These do not share context with the main session and are cleaned up by the weekly cleanup command above.
+Cron runs create isolated sessions (agent:cora:cron:<uuid>). These are excluded from Lossless Claw via `ignoreSessionPatterns` to avoid polluting the LCM database.
+
+## Lossless Claw (Context Engine Plugin)
+
+Installed to replace OpenClaw's built-in sliding-window compaction. Every message persists in a SQLite database (`~/.openclaw/lcm.db`). CORA never loses conversational history.
+
+### How it works
+
+1. Messages persist in SQLite, organized by conversation
+2. At 75% context usage, older messages are summarized into a DAG
+3. Summaries link back to source messages -- nothing is ever deleted
+4. CORA gets `lcm_grep`, `lcm_describe`, `lcm_expand` tools for recall
+
+### Key configuration
+
+| Setting | Value | Rationale |
+|---------|-------|-----------|
+| freshTailCount | 32 | Last 32 messages always in full context |
+| contextThreshold | 0.75 | Compaction at 75%, not near-100% |
+| incrementalMaxDepth | -1 | Unlimited DAG depth |
+| summaryModel | claude-3-5-haiku | Cheap summarization, not main model |
+| ignoreSessionPatterns | agent:*:cron:** | Cron sessions excluded from LCM |
+| statelessSessionPatterns | agent:*:subagent:** | Subagents read but don't write LCM |
+
+### Monitoring
+
+```bash
+# Check LCM database size
+ls -lh ~/.openclaw/lcm.db
+
+# Check Lossless Claw plugin status
+openclaw plugins list
+
+# View LCM TUI (if installed)
+lcm-tui ~/.openclaw/lcm.db
+```
+
+### Session idle reset
+
+Session idle window is set to 7 days (`session.reset.idleMinutes: 10080`). This keeps LCM sessions alive long enough for meaningful DAG construction.
+
+### Cost impact
+
+Summarization uses Haiku (~$0.25/M input, $1.25/M output). At ~2-3 compaction cycles per day, estimated additional cost is $0.50-1.00/day. Well within the $5/day budget cap.

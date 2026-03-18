@@ -8,10 +8,10 @@ set -e
 
 SESSIONS_FILE="/home/cora/.openclaw/agents/cora/sessions/sessions.json"
 
-python3 - << PYEOF
+python3 - "$SESSIONS_FILE" << PYEOF
 import json, os, sys
 
-path = ""
+path = sys.argv[1]
 with open(path) as f:
     data = json.load(f)
 
@@ -37,9 +37,9 @@ print("Main session reset -- token count cleared")
 PYEOF
 
 echo "Restarting openclaw service..."
-systemctl restart openclaw
+systemctl --user restart openclaw
 sleep 3
-systemctl is-active openclaw && echo "openclaw is running" || echo "ERROR: openclaw failed to start"
+systemctl --user is-active openclaw && echo "openclaw is running" || echo "ERROR: openclaw failed to start"
 
 echo ""
 echo "Verify:"
