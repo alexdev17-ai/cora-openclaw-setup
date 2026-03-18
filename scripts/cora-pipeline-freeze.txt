@@ -1,0 +1,49 @@
+PIPELINE FREEZE — Effective immediately.
+
+Purpose: End-of-month portfolio assessment. All targets must be fully
+evaluated with Notion dossiers before review.
+
+Phase 1: SCOUT SHUTDOWN
+- Disable SCOUT-LIT and SCOUT-DATA cron jobs immediately
+- No new targets enter the pipeline from this point
+- Any papers already in queue-for-analyst.md are the FINAL batch
+
+Phase 2: FLUSH ANALYST QUEUE
+- Process ALL remaining papers in queue-for-analyst.md
+- No new papers will be added (SCOUTs are off)
+- For every extraction, run your 7-step reasoning protocol
+- Update scores in target-registry.md
+
+Phase 3: COMPLETE ALL DEVIL VERDICTS
+- Dispatch DEVIL for EVERY Tier 2 target without a verdict
+- Wait for each verdict before proceeding
+- Update target-registry.md with each verdict
+
+Phase 4: WRITE NOTION DOSSIERS
+- Write a full 10-section Notion dossier for EVERY target Tier 1-2
+- Tier 1 (passed all gates): Full dossier per Section 12 of your SOUL
+- Tier 2 (watching/gate failure): Write a condensed dossier with:
+  - Current score breakdown with justifications
+  - Which gates failed and why
+  - DEVIL verdict (or "pending" if still waiting)
+  - All evidence collected with PMID/DOI citations
+  - What specific data would advance this target
+
+CRITICAL for ALL dossiers:
+- Every claim must cite a specific PMID or DOI
+- Include the evidence table with: study, model system, approach, key finding, DOI
+- Include the competitive landscape section (active programs, patents)
+- Include open questions and what experiments would resolve uncertainty
+- These dossiers will be reviewed independently — they must stand alone
+  without needing your conversational context
+
+Phase 5: FINAL REPORT
+- Send a Telegram summary: complete portfolio table with all targets,
+  scores, tiers, DEVIL verdicts, and Notion dossier links
+- Flag your top 3 recommendations and top 3 concerns
+- Note any targets where evidence is insufficient for a confident assessment
+
+Timeline: Complete all phases before month end. Report progress daily.
+When all dossiers are written, confirm: "Pipeline freeze complete."
+
+After freeze: SCOUTs remain off until I resume them.
